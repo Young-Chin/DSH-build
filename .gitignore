@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.orig
+*.orig2
+*.log
+.DS_Store
+.venv/

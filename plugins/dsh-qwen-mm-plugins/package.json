@@ -1,0 +1,54 @@
+{
+  "name": "dsh-qwen-mm-plugins",
+  "version": "0.1.0",
+  "description": "Qwen-MM-Plugins integration for DeepSeek Harness: 12 MCP multimodal tools (vision/OCR/grounding/ASR/AV), a Web settings page (paste a Qwen API Key), bundled skills, and a one-command installer.",
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "bin": {
+    "dsh-qwen-mm": "install.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "types": "./lib/client.d.ts",
+      "default": "./lib/client.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "client": {
+      "inject": [],
+      "platform": "web"
+    }
+  },
+  "files": [
+    "lib/",
+    "skills/",
+    "install.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "dependencies": {
+    "zod": "^4.4.3"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "deepseek-harness",
+    "qwen",
+    "mcp",
+    "vision",
+    "asr",
+    "plugin"
+  ],
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.0.1",
+    "@deepseek-ai/schemastery": "*",
+    "@deepseek-ai/dsh-credentials": ">=0.1.0-rc.6",
+    "@deepseek-ai/dsh-skill": ">=0.1.0-rc.6",
+    "@deepseek-ai/dsh-mcp-client": ">=0.1.0-rc.6"
+  }
+}
