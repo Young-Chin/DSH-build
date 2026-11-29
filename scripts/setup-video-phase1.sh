@@ -36,6 +36,10 @@ npx -y ffmpeg-skill --dir "$WS/skills"
 npx -y ffmpeg-skill doctor || true   # doctor 非零退出仅表示能力缺口, 不阻断
 
 echo "== 2. HyperFrames (渲染/合成) =="
+# 复用本机 Playwright headless shell, 避免从 Google CDN 下载 Chrome
+HS="$HOME/Library/Caches/ms-playwright/chromium_headless_shell-1223/chrome-headless-shell-mac-arm64/chrome-headless-shell"
+[ -x "$HS" ] && export HYPERFRAMES_BROWSER_PATH="$HS"
+export npm_config_cache="$WS/.npm-cache"
 npx -y hyperframes --version
 npx -y hyperframes skills update || {
   echo "skills update 失败（GitHub manifest 不可达）——离线替代：从 npm 包或 repos/hyperframes/skills 复制 core set"
@@ -43,4 +47,5 @@ npx -y hyperframes skills update || {
 
 echo "== 3. 验证 =="
 python3 "$WS/skills/ffmpeg-skill/scripts/probe.py" --help >/dev/null && echo "probe.py OK"
+echo "注意: 新项目 index.html 的 GSAP 请 vendor 到 assets/vendor/ (jsdelivr 被墙); npx hyperframes telemetry disable"
 echo "完成。MCP 接入: 在 agent 的 MCP 配置中注册 stdio server: python3 $WS/skills/ffmpeg-skill/mcp/server.py"
