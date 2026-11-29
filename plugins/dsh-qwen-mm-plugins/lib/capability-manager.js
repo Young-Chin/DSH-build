@@ -64,7 +64,7 @@ export class CapabilityManager {
       mounted: cap.core ? true : this.fibers.has(id),
       missing: cap.deps.filter((d) => which(d) === null),
       installing: installingState === 'installing',
-      installError: typeof installingState === 'object' ? installingState.error : undefined,
+      ...(typeof installingState === 'object' ? { installError: installingState.error } : {}),
       skillOnly: false,
       core: cap.core === true,
     };
