@@ -15,6 +15,11 @@ export npm_config_cache="$WS/.npm-cache"
 mkdir -p "$npm_config_cache"
 
 echo "== 0. 前置检查 =="
+# Homebrew 拆分公式: 完整能力在 ffmpeg-full (keg-only), 优先使用
+if [ -x /opt/homebrew/opt/ffmpeg-full/bin/ffmpeg ]; then
+  export PATH="/opt/homebrew/opt/ffmpeg-full/bin:$PATH"
+  echo "using ffmpeg-full: $(command -v ffmpeg)"
+fi
 node -v
 python3 --version
 if ! command -v ffmpeg >/dev/null; then
@@ -32,7 +37,9 @@ npx -y ffmpeg-skill doctor || true   # doctor 非零退出仅表示能力缺口,
 
 echo "== 2. HyperFrames (渲染/合成) =="
 npx -y hyperframes --version
-npx -y hyperframes skills update     # 项目级 core skills
+npx -y hyperframes skills update || {
+  echo "skills update 失败（GitHub manifest 不可达）——离线替代：从 npm 包或 repos/hyperframes/skills 复制 core set"
+}
 
 echo "== 3. 验证 =="
 python3 "$WS/skills/ffmpeg-skill/scripts/probe.py" --help >/dev/null && echo "probe.py OK"
