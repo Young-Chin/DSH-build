@@ -32,12 +32,25 @@ for i, p in enumerate(photos, 1):
 def skill(*args):
     V.run([str(V.SKILL / args[0])] + list(args[1:]))
 
-if not (A / "bed_day.mp3").exists():
-    skill("loop.py", str(ED / "music/carefree.mp3"), "--duration", str(TOTAL + 2),
-          "--crossfade", "2", "-o", str(A / "bed_day.mp3"), "--json-brief")
-if not (A / "bed_night.mp3").exists():
-    skill("cut.py", str(ED / "music/fluidscape.mp3"), "--start", "0", "--end", str(TOTAL + 2),
-          "--accurate", "-o", str(A / "bed_night.mp3"), "--json-brief")
+# decode-verify sources (incompetech serves truncated containers; trust decoded length)
+for name, src in (("day", ED / "music/carefree.mp3"), ("night", ED / "music/fluidscape.mp3")):
+    dec = A / f"src_{name}.wav"
+    if not dec.exists():
+        skill("audio.py", str(src), "-o", str(dec), "--json-brief")
+import math
+def make_bed(name, copies, xf):
+    out = A / f"bed_{name}.wav"
+    if out.exists():
+        return
+    dec = A / f"src_{name}.wav"
+    parts = [str(dec)] * copies
+    doubled = A / f"bed_{name}_loop.wav"
+    skill("join.py", *parts, "--transition", "fade", "--duration", str(xf),
+          "-o", str(doubled), "--json-brief")
+    skill("cut.py", str(doubled), "--start", "0", "--end", str(TOTAL + 2),
+          "-o", str(out), "--json-brief")
+make_bed("day", 3, 3)
+make_bed("night", 5, 4)
 body = ED / "out/body_v2.mp4"
 shutil.copy(body, A / "body.mp4")
 if not (A / "body.wav").exists():
@@ -115,7 +128,7 @@ map_svg = ['<svg id="map" viewBox="0 0 900 800" width="520" height="462">']
 map_svg.append('<path id="route" d="M250 620 C 420 520 520 400 620 330 S 700 380 700 430 S 680 560 640 640" fill="none" stroke="#ffd27a" stroke-width="3" stroke-dasharray="1400" stroke-dashoffset="1400" stroke-linecap="round"/>')
 for (x, y), name in zip(MAP_PTS, CITIES):
     map_svg.append(f'<circle class="pin" cx="{x}" cy="{y}" r="9" fill="#ffd27a" opacity="0"/>')
-    map_svg.append(f'<text class="pinlabel" x="{x+16}" y="{y+6}" fill="#ffffff" font-size="30" opacity="0">{name}</text>')
+    map_svg.append(f'<text class="pinlabel" x="{x+16}" y="{y+6}" fill="#ffffff" font-size="30" opacity="0" style="paint-order:stroke" stroke="#04060c" stroke-width="6">{name}</text>')
 map_svg.append('<circle id="plane" cx="250" cy="620" r="6" fill="#ffffff" opacity="0"/>')
 map_svg.append("</svg>")
 
@@ -144,16 +157,16 @@ video.bg {{ position:absolute; inset:0; width:1920px; height:1080px; object-fit:
 .polaroid {{ position:absolute; background:#fff; padding:12px 12px 40px; box-shadow:0 18px 50px rgba(0,0,0,.5); opacity:0; }}
 .polaroid img {{ display:block; width:250px; height:141px; object-fit:cover; }}
 #pol1 {{ right:430px; top:600px; }} #pol2 {{ right:250px; top:640px; }} #pol3 {{ right:90px; top:590px; }}
-.chwrap {{ position:absolute; left:120px; top:130px; opacity:0; }}
-.chnum {{ font-size:120px; font-weight:700; color:transparent; -webkit-text-stroke:2px var(--accent); letter-spacing:.06em; }}
+.chwrap {{ position:absolute; left:120px; top:130px; opacity:0; background:rgba(4,6,12,.72); padding:26px 40px 30px; border-radius:14px; width:max-content; box-shadow:0 16px 44px rgba(0,0,0,.45); }}
+.chnum {{ font-size:120px; font-weight:700; color:var(--accent); letter-spacing:.06em; text-shadow:0 4px 24px rgba(0,0,0,.7); }}
 .chtitle {{ font-size:64px; font-weight:700; letter-spacing:.14em; margin-top:-14px; text-shadow:0 4px 26px rgba(0,0,0,.65); }}
 .chrule {{ width:150px; height:3px; background:var(--accent); margin-top:16px; transform-origin:left center; }}
-.chdays {{ font-size:26px; letter-spacing:.3em; color:rgba(255,255,255,.8); margin-top:12px; }}
+.chdays {{ font-size:28px; letter-spacing:.3em; color:#ffffff; margin-top:12px; text-shadow:0 2px 14px rgba(0,0,0,.85); }}
 #endstack {{ position:absolute; left:0; right:0; top:210px; text-align:center; }}
 #endtitle {{ font-size:120px; font-weight:700; letter-spacing:.16em; opacity:0; }}
 #endroute {{ font-size:36px; letter-spacing:.26em; margin-top:30px; color:rgba(255,255,255,.9); opacity:0; }}
 #enddates {{ font-size:28px; letter-spacing:.34em; color:var(--accent); margin-top:20px; opacity:0; }}
-#endcredit {{ font-size:22px; letter-spacing:.14em; color:rgba(255,255,255,.66); margin-top:40px; line-height:1.7; opacity:0; }}
+#endcredit {{ font-size:28px; letter-spacing:.12em; color:#ffffff; margin-top:40px; line-height:1.7; opacity:0; text-shadow:0 2px 14px rgba(0,0,0,.9); }}
 #endpols {{ position:absolute; left:0; right:0; top:640px; height:260px; }}
 #epol1 {{ left:330px; top:20px; }} #epol2 {{ left:640px; top:0px; }} #epol3 {{ left:950px; top:10px; }} #epol4 {{ left:1260px; top:30px; }}
 #fadeblack {{ position:absolute; inset:0; background:#000; opacity:0; }}
@@ -165,8 +178,8 @@ video.bg {{ position:absolute; inset:0; width:1920px; height:1080px; object-fit:
   <video id="bbody" class="clip bg" data-start="{OPEN}" data-duration="{BODY}" data-track-index="0" src="assets/body.mp4" playsinline muted></video>
   <video id="ebg" class="clip bg" data-start="{round(OPEN+BODY,3)}" data-duration="{END}" data-track-index="0" src="assets/end_bg.mp4" data-has-audio="true" playsinline></video>
   <audio id="amb" class="clip" data-start="{OPEN}" data-duration="{BODY}" data-track-index="3" src="assets/body.wav" data-volume="1" data-automation="{attr(amb_lane)}"></audio>
-  <audio id="musday" class="clip" data-start="0" data-duration="{TOTAL}" data-track-index="4" src="assets/bed_day.mp3" data-volume="1" data-automation="{attr(day_lane)}"></audio>
-  <audio id="musnight" class="clip" data-start="0" data-duration="{TOTAL}" data-track-index="5" src="assets/bed_night.mp3" data-volume="1" data-automation="{attr(night_lane)}"></audio>
+  <audio id="musday" class="clip" data-start="0" data-duration="{TOTAL}" data-track-index="4" src="assets/bed_day.wav" data-volume="1" data-automation="{attr(day_lane)}"></audio>
+  <audio id="musnight" class="clip" data-start="0" data-duration="{TOTAL}" data-track-index="5" src="assets/bed_night.wav" data-volume="1" data-automation="{attr(night_lane)}"></audio>
   <div id="opengfx" class="clip" data-start="0" data-duration="{OPEN}" data-track-index="6">
     <div class="grade" id="ograde"></div>
     <div id="openstack">
@@ -205,7 +218,7 @@ tl.to("#ograde", {{opacity:1, duration:1.0}}, 0);
 tl.fromTo("#obg", {{scale:1.1}}, {{scale:1.0, duration:{OPEN}, ease:"none"}}, 0);
 tl.fromTo("#kicker", {{opacity:0, y:-20}}, {{opacity:1, y:0, duration:0.6}}, 0.4);
 tl.fromTo("#bigtitle span", {{opacity:0, y:90, rotate:6}}, {{opacity:1, y:0, rotate:0, duration:0.9, stagger:0.14, ease:"power3.out"}}, 0.8);
-tl.fromTo("#subtitle", {{opacity:0, letterSpacing:"0.6em"}}, {{opacity:1, letterSpacing:"0.28em", duration:1.0, ease:"power2.out"}}, 1.6);
+tl.fromTo("#subtitle", {{opacity:0, y:26}}, {{opacity:1, y:0, duration:1.0, ease:"power2.out"}}, 1.6);
 tl.fromTo("#openroute", {{opacity:0}}, {{opacity:1, duration:0.6}}, 2.3);
 tl.fromTo("#mapbox", {{opacity:0, x:40}}, {{opacity:1, x:0, duration:0.7}}, 1.2);
 tl.to("#route", {{strokeDashoffset:0, duration:3.2, ease:"power1.inOut"}}, 1.6);

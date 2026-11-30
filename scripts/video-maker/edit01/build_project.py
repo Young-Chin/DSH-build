@@ -67,10 +67,9 @@ for cid, name, title in LT:
                      "start": round(st + 0.4, 2), "end": round(st + 4.4, 2)})
 graphics.sort(key=lambda g: g["start"])
 
-chapters = [{"at": "0:00", "title": "开场 · 七天"}]
+chapters = []
 for ch, st in ch_first.items():
     chapters.append({"at": f"{int(st//60)}:{st%60:05.2f}", "title": ch_meta[ch]["title"]})
-chapters.append({"at": f"{int(body_end//60)}:{body_end%60:05.2f}", "title": "尾声 · 再见高雄"})
 
 project = {
     "output": "out/body_v2.mp4",
