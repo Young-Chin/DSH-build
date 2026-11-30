@@ -1,0 +1,41 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1080
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: CH,Arial Unicode MS,78,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,6,0,1,3,0,5,0,0,0,1
+Style: CHS,Arial Unicode MS,34,&H007AD2FF,&H007AD2FF,&H00000000,&H00000000,0,0,0,0,100,100,4,0,1,2,0,5,0,0,0,1
+Style: LTN,Arial Unicode MS,46,&H007AD2FF,&H007AD2FF,&H00000000,&HB4000000,-1,0,0,0,100,100,2,0,3,10,0,1,64,64,0,1
+Style: LTT,Arial Unicode MS,32,&H00FFFFFF,&H00FFFFFF,&H00000000,&HB4000000,0,0,0,0,100,100,2,0,3,10,0,1,64,64,0,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+
+Dialogue: 0,0:00:07.70,0:00:10.90,CH,,0,0,0,,{\fad(250,250)\an5\pos(960,470)}澳门 · 在路上
+Dialogue: 0,0:00:07.70,0:00:10.90,CHS,,0,0,0,,{\fad(250,250)\an5\pos(960,560)}10.01–10.03
+Dialogue: 0,0:00:31.90,0:00:35.90,LTN,,0,0,0,,{\fad(250,250)\an1\pos(64,955)}澳门
+Dialogue: 0,0:00:31.90,0:00:35.90,LTT,,0,0,0,,{\fad(250,250)\an1\pos(64,1015)}口岸通道 · 入境
+Dialogue: 0,0:00:37.90,0:00:41.90,LTN,,0,0,0,,{\fad(250,250)\an1\pos(64,955)}澳门轻轨
+Dialogue: 0,0:00:37.90,0:00:41.90,LTT,,0,0,0,,{\fad(250,250)\an1\pos(64,1015)}莲花站 · 往氹仔码头
+Dialogue: 0,0:00:58.70,0:01:01.90,CH,,0,0,0,,{\fad(250,250)\an5\pos(960,470)}台北 · 雨夜与烟火
+Dialogue: 0,0:00:58.70,0:01:01.90,CHS,,0,0,0,,{\fad(250,250)\an5\pos(960,560)}10.04–10.05
+Dialogue: 0,0:01:30.90,0:01:34.90,LTN,,0,0,0,,{\fad(250,250)\an1\pos(64,955)}台北
+Dialogue: 0,0:01:30.90,0:01:34.90,LTT,,0,0,0,,{\fad(250,250)\an1\pos(64,1015)}雨夜 · 居酒屋
+Dialogue: 0,0:01:50.90,0:01:54.90,LTN,,0,0,0,,{\fad(250,250)\an1\pos(64,955)}台北
+Dialogue: 0,0:01:50.90,0:01:54.90,LTT,,0,0,0,,{\fad(250,250)\an1\pos(64,1015)}卤肉饭套餐
+Dialogue: 0,0:02:01.70,0:02:04.90,CH,,0,0,0,,{\fad(250,250)\an5\pos(960,470)}日月潭 · 山湖之间
+Dialogue: 0,0:02:01.70,0:02:04.90,CHS,,0,0,0,,{\fad(250,250)\an5\pos(960,560)}10.06
+Dialogue: 0,0:02:14.90,0:02:18.90,LTN,,0,0,0,,{\fad(250,250)\an1\pos(64,955)}日月潭
+Dialogue: 0,0:02:14.90,0:02:18.90,LTT,,0,0,0,,{\fad(250,250)\an1\pos(64,1015)}水上栈桥
+Dialogue: 0,0:02:45.80,0:02:49.80,LTN,,0,0,0,,{\fad(250,250)\an1\pos(64,955)}日月潭
+Dialogue: 0,0:02:45.80,0:02:49.80,LTT,,0,0,0,,{\fad(250,250)\an1\pos(64,1015)}缆车 · 山湖俯瞰
+Dialogue: 0,0:03:07.60,0:03:10.80,CH,,0,0,0,,{\fad(250,250)\an5\pos(960,470)}高雄 · 海与艺术
+Dialogue: 0,0:03:07.60,0:03:10.80,CHS,,0,0,0,,{\fad(250,250)\an5\pos(960,560)}10.07
+Dialogue: 0,0:03:32.80,0:03:36.80,LTN,,0,0,0,,{\fad(250,250)\an1\pos(64,955)}高雄
+Dialogue: 0,0:03:32.80,0:03:36.80,LTT,,0,0,0,,{\fad(250,250)\an1\pos(64,1015)}黑沙滩
+Dialogue: 0,0:03:44.80,0:03:48.80,LTN,,0,0,0,,{\fad(250,250)\an1\pos(64,955)}高雄
+Dialogue: 0,0:03:44.80,0:03:48.80,LTT,,0,0,0,,{\fad(250,250)\an1\pos(64,1015)}驳二艺术特区 · 草轨

@@ -1,0 +1,317 @@
+{
+ "output": "out/go3s_seven_days_v1.mp4",
+ "frame": {
+  "aspect": "16:9",
+  "width": 1920,
+  "fps": 29.97
+ },
+ "clips": [
+  {
+   "src": "hf_open/renders/open.mp4"
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241001_153524_00_006.mp4",
+   "in": 1.0,
+   "out": 5.0
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241001_172023_00_010.mp4",
+   "in": 72,
+   "out": 82,
+   "speed": 2.0
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241001_172243_00_011.mp4",
+   "in": 8.0,
+   "out": 13.0
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241002_160142_00_018.mp4",
+   "in": 23.0,
+   "out": 28.0
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241002_161248_00_019.mp4",
+   "in": 36.0,
+   "out": 41.0
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241003_172515_00_025.mp4",
+   "in": 2.0,
+   "out": 8.0
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241003_174111_00_030.mp4",
+   "in": 10.5,
+   "out": 15.5
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241003_174111_00_030.mp4",
+   "in": 24.0,
+   "out": 30.0
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241003_175001_00_031.mp4",
+   "in": 25.5,
+   "out": 30.5
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241003_185509_00_036.mp4",
+   "in": 12.0,
+   "out": 17.0
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241004_001406_00_046.mp4",
+   "in": 35.0,
+   "out": 41.0
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241004_003948_00_053.mp4",
+   "in": 2.0,
+   "out": 8.0
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241004_004700_00_054.mp4",
+   "in": 220.0,
+   "out": 225.0
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241004_005332_00_055.mp4",
+   "in": 196,
+   "out": 200
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241004_200955_00_061.mp4",
+   "in": 8.0,
+   "out": 13.0
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241004_210538_00_062.mp4",
+   "in": 1.6,
+   "out": 3.6
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241004_210538_00_062.mp4",
+   "in": 46.0,
+   "out": 48.0
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241004_210538_00_062.mp4",
+   "in": 77.0,
+   "out": 79.0
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241004_222040_00_063.mp4",
+   "in": 2.0,
+   "out": 7.0
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241005_123010_00_068.mp4",
+   "in": 5.0,
+   "out": 9.0
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241005_131220_00_074.mp4",
+   "in": 5.0,
+   "out": 11.0
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241005_131351_00_075.mp4",
+   "in": 14.0,
+   "out": 19.0
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241005_134024_00_076.mp4",
+   "in": 0.5,
+   "out": 2.5
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241005_134024_00_076.mp4",
+   "in": 3.0,
+   "out": 6.0
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241005_195941_00_085.mp4",
+   "in": 0.5,
+   "out": 3.5
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241005_200016_00_086.mp4",
+   "in": 2.0,
+   "out": 5.0
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241006_120903_00_087.mp4",
+   "in": 13,
+   "out": 17
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241006_123025_00_090.mp4",
+   "in": 10.0,
+   "out": 14.0
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241006_123240_00_093.mp4",
+   "in": 6,
+   "out": 11
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241006_124227_00_097.mp4",
+   "in": 2.0,
+   "out": 6.0
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241006_124227_00_097.mp4",
+   "in": 29,
+   "out": 36
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241006_125043_00_102.mp4",
+   "in": 18.0,
+   "out": 25.0
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241006_125417_00_103.mp4",
+   "in": 4.8,
+   "out": 7.7
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241006_132338_00_110.mp4",
+   "in": 3.0,
+   "out": 8.0
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241006_132657_00_114.mp4",
+   "in": 19.0,
+   "out": 21.5
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241006_132657_00_114.mp4",
+   "in": 402.0,
+   "out": 404.5
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241006_140255_00_116.mp4",
+   "in": 3.0,
+   "out": 7.0
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241006_140255_00_116.mp4",
+   "in": 96,
+   "out": 102
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241006_140255_00_116.mp4",
+   "in": 160.0,
+   "out": 166.0
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241006_141010_00_117.mp4",
+   "in": 8,
+   "out": 14
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241007_095627_00_126.mp4",
+   "in": 77.5,
+   "out": 82.5
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241007_095942_00_127.mp4",
+   "in": 252,
+   "out": 260
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241007_100827_00_129.mp4",
+   "in": 326,
+   "out": 331
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241007_100827_00_129.mp4",
+   "in": 376,
+   "out": 383
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241007_101624_00_131.mp4",
+   "in": 6.0,
+   "out": 12.0
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241007_105605_00_135.mp4",
+   "in": 680,
+   "out": 686
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241007_123454_00_137.mp4",
+   "in": 4.0,
+   "out": 10.0
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241007_123715_00_138.mp4",
+   "in": 76,
+   "out": 79.5
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241007_124118_00_139.mp4",
+   "in": 5.0,
+   "out": 9.0
+  },
+  {
+   "src": "/Users/gechin/Downloads/go3s/VID_20241007_124118_00_139.mp4",
+   "in": 121,
+   "out": 127
+  },
+  {
+   "src": "hf_end/renders/end.mp4"
+  }
+ ],
+ "transition": {
+  "type": "none"
+ },
+ "silence": null,
+ "brand": "brand.json",
+ "captions": {
+  "ass": "graphics.ass"
+ },
+ "graphics": [],
+ "overlays": [],
+ "audio": null,
+ "loudness": {
+  "lufs": -14,
+  "tp": -1
+ },
+ "fit": null,
+ "export": {
+  "preset": "youtube",
+  "normalize": true
+ },
+ "chapters": [
+  {
+   "at": "0:00",
+   "title": "开场 · 七天"
+  },
+  {
+   "at": "0:07.50",
+   "title": "澳门 · 在路上"
+  },
+  {
+   "at": "0:58.50",
+   "title": "台北 · 雨夜与烟火"
+  },
+  {
+   "at": "2:01.50",
+   "title": "日月潭 · 山湖之间"
+  },
+  {
+   "at": "3:07.40",
+   "title": "高雄 · 海与艺术"
+  },
+  {
+   "at": "4:03.90",
+   "title": "尾声 · 再见高雄"
+  }
+ ],
+ "check": {
+  "platform": "youtube",
+  "content": true
+ }
+}

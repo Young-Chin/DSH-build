@@ -1,0 +1,11 @@
+{
+ "font_file": "/Library/Fonts/Arial Unicode.ttf",
+ "colors": {
+  "primary": "FFD27A",
+  "text": "FFFFFF",
+  "outline": "000000",
+  "background": "0B1D2A"
+ },
+ "safe_margin": 60,
+ "lang": "zh"
+}
