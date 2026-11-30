@@ -9,10 +9,10 @@ import json, subprocess, sys, os, concurrent.futures as cf
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
-ROOT = Path(__file__).resolve().parent.parent          # video_maker
-SKILL = ROOT / "skills/ffmpeg-skill/scripts"
-SRC = Path("/Users/gechin/Downloads/go3s")
-ED = ROOT / "edit01"
+ED = Path(os.environ.get("VIDEO_CONTENT_ROOT") or Path(__file__).resolve().parent)
+ROOT = Path(os.environ.get("VIDEO_WORKSPACE") or ED.parent)
+SKILL = Path(os.environ.get("FFMPEG_SKILL_SCRIPTS") or ROOT / "skills/ffmpeg-skill/scripts")
+SRC = Path(os.environ.get("GO3S_SRC") or "/Users/gechin/Downloads/go3s")
 WIN = ED / "win"; WIN.mkdir(exist_ok=True)
 OV = ED / "ov"; OV.mkdir(exist_ok=True)
 INV = json.load(open(ROOT / "素材清单/go3s_master_inventory.json"))

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Post-render self-review for edit01: overview sheet + graphics-window sheets + probe summary."""
-import json, subprocess, sys
+import json, os, subprocess, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import verify as V

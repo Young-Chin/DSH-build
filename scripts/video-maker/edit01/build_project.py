@@ -1,32 +1,44 @@
 #!/usr/bin/env python3
 """Build the ffmpeg-skill render project for edit01 from the verified EDL."""
-import json
+import json, os
 from pathlib import Path
 
-ED = Path(__file__).resolve().parent
+ED = Path(os.environ.get("VIDEO_CONTENT_ROOT") or Path(__file__).resolve().parent)
 SRC = Path("/Users/gechin/Downloads/go3s")
 d = json.load(open(ED / "edl_draft.json"))
+pol = json.load(open(ED / "policy_v2.json"))
 inv = {e["idx"]: e for e in json.load(open(ED.parent / "素材清单/go3s_master_inventory.json"))}
+VOICE = set(pol["voice_candidates"]) - {"c27", "c32", "c37"}  # ASR found no speech in these
 
 OPEN = "hf_open/renders/open.mp4"
 END = "hf_end/renders/end.mp4"
-OPEN_DUR = 7.5
-END_DUR = 6.0
+OPEN_DUR = 9.0
+END_DUR = 8.0
 
-clips = [{"src": OPEN}]
-t = OPEN_DUR
+clips = []
+t = 0.0
 starts = {}
+blocks = []
 for c in d["clips"]:
     starts[c["id"]] = round(t, 3)
     e = inv[c["idx"]]
-    clip = {"src": str(SRC / e["file"]), "in": c["in"], "out": c["out"]}
-    if c.get("speed"):
-        clip["speed"] = c["speed"]
+    src = str(SRC / e["file"])
+    cin, cout = c["in"], c["out"]
+    if c["id"] in pol["stabilize"]:
+        src = f"pre/{c['id']}.mp4"
+        cin, cout = 0, round(c["out"] - c["in"], 3)
+    clip = {"src": src, "in": cin, "out": cout}
+    sp = pol["speed"].get(c["id"], c.get("speed", 1))
+    if sp != 1:
+        clip["speed"] = sp
     clips.append(clip)
-    t += (c["out"] - c["in"]) / c.get("speed", 1)
+    dur = (cout - cin) / sp
+    role = "voice" if c["id"] in VOICE else "music"
+    blocks.append({"id": c["id"], "ch": c["ch"], "start": round(t, 3),
+                   "end": round(t + dur, 3), "role": role})
+    t += dur
 body_end = round(t, 3)
-clips.append({"src": END})
-total = round(t + END_DUR, 3)
+total = round(OPEN_DUR + t + END_DUR, 3)
 
 ch_meta = {c["id"]: c for c in d["chapters"]}
 ch_first = {}
@@ -61,7 +73,7 @@ for ch, st in ch_first.items():
 chapters.append({"at": f"{int(body_end//60)}:{body_end%60:05.2f}", "title": "尾声 · 再见高雄"})
 
 project = {
-    "output": "out/go3s_seven_days_v1.mp4",
+    "output": "out/body_v2.mp4",
     "frame": {"aspect": "16:9", "width": 1920, "fps": 29.97},
     "clips": clips,
     "transition": {"type": "none"},
@@ -78,7 +90,8 @@ project = {
     "check": {"platform": "youtube", "content": True},
 }
 json.dump(project, open(ED / "project.json", "w"), ensure_ascii=False, indent=1)
-json.dump({"starts": starts, "chapter_starts": ch_first, "body_end": body_end, "total": total},
+json.dump({"starts": starts, "chapter_starts": ch_first, "body_end": body_end, "total": total,
+           "open_dur": OPEN_DUR, "end_dur": END_DUR, "blocks": blocks},
           open(ED / "timeline.json", "w"), ensure_ascii=False, indent=1)
 brand = {
     "font_file": "/Library/Fonts/Arial Unicode.ttf",

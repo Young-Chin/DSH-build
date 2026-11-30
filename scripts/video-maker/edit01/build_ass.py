@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Author one ASS file carrying all chapter cards + lower-thirds (single burn pass)."""
-import json
+import json, os
 from pathlib import Path
 
-ED = Path(__file__).resolve().parent
+ED = Path(os.environ.get("VIDEO_CONTENT_ROOT") or Path(__file__).resolve().parent)
 proj = json.load(open(ED / "project.json"))
 
 def ts(t):
@@ -30,6 +30,8 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
 lines = [HEADER]
 for g in proj["graphics"]:
+    if g["template"] == "chapter":
+        continue  # v2: chapter cards are animated HyperFrames overlays, not burned ASS
     a, b = ts(g["start"]), ts(g["end"])
     fade = r"\fad(250,250)"
     if g["template"] == "chapter":
