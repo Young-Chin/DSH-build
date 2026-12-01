@@ -29,9 +29,9 @@ def main():
         for s in segs:
             if s.end < a or s.start > b:
                 continue
-            rows.append({"start": round(a + s.start, 2), "end": round(a + s.end, 2),
+            rows.append({"start": round(s.start, 2), "end": round(s.end, 2),
                          "text": s.text.strip(),
-                         "words": [{"w": w.word, "s": round(a + w.start, 2), "e": round(a + w.end, 2)}
+                         "words": [{"w": w.word, "s": round(w.start, 2), "e": round(w.end, 2)}
                                    for w in (s.words or [])]})
         out[cid] = {"idx": idx, "region": [a, b], "sentences": rows}
         print(cid, len(rows), flush=True)

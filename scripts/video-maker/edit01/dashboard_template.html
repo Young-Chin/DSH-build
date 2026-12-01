@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>制作看板 · 七天 · 从澳门到高雄 v2</title>
+<style>
+:root{--bg:#0b0f16;--panel:#141a24;--line:#243044;--ink:#e8edf5;--dim:#93a9c4;--gold:#ffd27a;--teal:#39c6b5;--red:#ff6b6b;--voice:#ffd27a;--music:#39c6b5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+header{position:sticky;top:0;z-index:9;background:#0b0f16ee;backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+h1{font-size:17px;margin:0;letter-spacing:.06em}
+.spec{color:var(--dim);font-size:12px}
+nav{display:flex;gap:6px;margin-left:auto}
+nav button{background:var(--panel);border:1px solid var(--line);color:var(--ink);padding:6px 14px;border-radius:8px;cursor:pointer;font-size:13px}
+nav button.on{background:var(--gold);color:#1a1408;border-color:var(--gold);font-weight:700}
+main{padding:16px 18px;max-width:1500px;margin:0 auto}
+.tab{display:none}.tab.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:14px;color:var(--gold);letter-spacing:.08em}
+video, audio{width:100%;border-radius:8px;background:#000}
+audio{height:36px}
+.row{display:flex;gap:14px;flex-wrap:wrap}
+.col{flex:1 1 420px;min-width:340px}
+#tlwrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#0e1420;padding:10px}
+#tl{position:relative;height:210px;min-width:1560px}
+.lane{position:absolute;left:0;right:0;height:34px}
+.lane .lbl{position:absolute;left:4px;top:6px;font-size:11px;color:var(--dim);z-index:3;background:#0e1420cc;padding:0 4px;border-radius:4px}
+.blk{position:absolute;top:2px;height:30px;border-radius:5px;cursor:pointer;border:1px solid #0009;overflow:hidden;font-size:10px;color:#081018;display:flex;align-items:center;padding:0 4px;white-space:nowrap}
+.blk.voice{background:var(--voice)}.blk.music{background:var(--music)}
+.blk.sel{outline:2px solid #fff;outline-offset:1px}
+.blk.risk{box-shadow:inset 0 0 0 2px var(--red)}
+.chband{position:absolute;top:0;height:16px;background:#1d2a3d;border-radius:4px;font-size:10px;color:var(--dim);display:flex;align-items:center;padding:0 6px;overflow:hidden}
+svg.env{width:100%;height:70px;display:block}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+td,th{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+th{color:var(--gold);background:#101826}
+.dim{color:var(--dim)}.gold{color:var(--gold)}.red{color:var(--red)}.teal{color:var(--teal)}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;border:1px solid var(--line)}
+.pill.voice{color:var(--voice);border-color:var(--voice)}.pill.music{color:var(--teal);border-color:var(--teal)}
+.sent{border-left:3px solid var(--teal);padding:4px 10px;margin:6px 0;background:#101826;border-radius:0 6px 6px 0}
+.sent.inwin{border-left-color:var(--gold)}
+.words{display:none;flex-wrap:wrap;gap:4px;margin-top:4px}
+.sent.open .words{display:flex}
+.w{background:#1b2536;border-radius:4px;padding:0 5px;font-size:11px;color:var(--dim);cursor:default}
+.w b{color:var(--ink);font-weight:600}
+button.act{background:var(--gold);border:0;color:#1a1408;padding:6px 12px;border-radius:8px;cursor:pointer;font-weight:700}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--ink);padding:5px 10px;border-radius:8px;cursor:pointer}
+textarea,input[type=text],select{background:#0e1420;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:6px;width:100%;font:inherit}
+.flag{border:1px solid var(--red);border-radius:8px;padding:8px;margin:6px 0;background:#2a1518}
+.thumb{width:100%;border-radius:8px;border:1px solid var(--line)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:12.5px}
+.kv div:nth-child(odd){color:var(--dim)}
+#detail{position:sticky;top:64px}
+.jump{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.jump button{background:#101826;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:3px 9px;cursor:pointer;font-size:12px}
+.note{font-size:12px;color:var(--dim)}
+</style>
+</head>
+<body>
+<header>
+  <h1>制作看板 · 七天 · 从澳门到高雄 <span class="gold">v2</span></h1>
+  <span class="spec" id="spec"></span>
+  <nav>
+    <button data-t="tl" class="on">时间线看板</button>
+    <button data-t="asr">ASR 审核</button>
+    <button data-t="mus">音乐与混音</button>
+    <button data-t="aud">合规与决策审计</button>
+    <button id="export" class="act">导出审阅意见</button>
+  </nav>
+</header>
+<main>
+<section class="tab on" id="t-tl">
+  <div class="card"><h3>成片（只读审阅）</h3>
+    <video id="film" controls preload="metadata" poster="poster.png"></video>
+    <div class="jump" id="jumps"></div>
+    <div class="note">点击下面时间线上的任意色块查看该镜头的选段依据、编辑参数、原声与 ASR；金色=口播段，青色=音乐段。红框=自动检出的切口风险。</div>
+  </div>
+  <div class="card"><h3>全片时间线（秒）</h3><div id="tlwrap"><div id="tl"></div></div></div>
+  <div class="row">
+    <div class="col" id="detail"></div>
+    <div class="col"><div class="card"><h3>问题标记（本地保存，可导出）</h3><div id="flags"></div>
+      <div class="note">标记只记录意见，不会改动任何素材或工程；导出后交给 Agent 进入下一轮修改。</div></div></div>
+  </div>
+</section>
+<section class="tab" id="t-asr">
+  <div class="card"><h3>ASR 输入音频 × 识别文本 对照审核</h3>
+    <div class="note">每段给出：喂给 ASR 的源音频区间（可播放）、识别出的句子与词级时间戳（源时钟）、当前成片所选窗口。请判断：文本是否听对、句界是否切对、窗口是否截断语义。ASR 引擎=faster-whisper-small(int8, zh, VAD)，跑在整段源文件上后按区间过滤。</div>
+  </div>
+  <div id="asrcards"></div>
+</section>
+<section class="tab" id="t-mus">
+  <div class="card"><h3>配乐床与署名</h3><div id="credits"></div></div>
+  <div class="card"><h3>音量包络（渲染时实际使用的 automation）</h3><div id="envs"></div>
+    <div class="note">横轴=全片秒；背景色带=口播(金)/音乐(青)段。musday/musnight 为两条配乐床的增益包络，amb 为实拍环境声包络。口播段音乐压至 0.06(-24dB)，音乐段音乐 0.5(-6dB)/环境 0.25(-12dB)。</div></div>
+  <div class="card"><h3>切换点与逐段增益</h3><div id="switches"></div></div>
+</section>
+<section class="tab" id="t-aud">
+  <div class="card"><h3>交付合规检查（check.py youtube+content）</h3><div id="checks"></div></div>
+  <div class="card"><h3>决策审计日志</h3><div id="decisions"></div></div>
+  <div class="card"><h3>看板选型说明（开源调研对照）</h3><div id="rationale"></div></div>
+</section>
+</main>
+<script src="data.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const PX=6, T=DATA.meta.total;
+const store={flags:JSON.parse(localStorage.getItem('rv_flags')||'[]'),asr:JSON.parse(localStorage.getItem('rv_asr')||'{}')};
+function save(){localStorage.setItem('rv_flags',JSON.stringify(store.flags));localStorage.setItem('rv_asr',JSON.stringify(store.asr));}
+$('#spec').textContent=`${DATA.meta.total}s · 1080p${DATA.meta.fps} · ${DATA.blocks.length} 镜头 · ${DATA.asr.length} 段口播ASR · 6 章节`;
+$('#film').src=DATA.meta.film;
+document.querySelectorAll('nav button[data-t]').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button[data-t]').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.id==='t-'+b.dataset.t));
+});
+// jumps
+$('#jumps').innerHTML=DATA.chapters.map(c=>`<button onclick="filmSeek(${c.abs})">${c.title} @${c.abs}s</button>`).join('')+`<button onclick="filmSeek(${DATA.meta.open+DATA.meta.body})">尾声</button>`;
+window.filmSeek=t=>{const f=$('#film');f.currentTime=t;f.play();};
+if(location.hash){const b=document.querySelector('nav button[data-t="'+location.hash.slice(1)+'"]');if(b)b.click();}
+// timeline
+const tl=$('#tl');tl.style.width=(T*PX+40)+'px';
+let h='<div class="lane" style="top:0;height:16px">';
+DATA.chapters.forEach((c,i)=>{const end=i<DATA.chapters.length-1?DATA.chapters[i+1].abs:DATA.meta.open+DATA.meta.body;
+  h+=`<div class="chband" style="left:${c.abs*PX}px;width:${(end-c.abs)*PX-2}px">${c.title}</div>`;});
+h+='</div>';
+h+='<div class="lane" style="top:22px"><span class="lbl">镜头</span>';
+DATA.blocks.forEach(b=>{h+=`<div class="blk ${b.role} ${b.risks.length?'risk':''}" data-id="${b.id}" style="left:${(DATA.meta.open+b.start)*PX}px;width:${Math.max(6,b.dur*PX-1)}px" title="${b.id} ${b.label}">${b.id}</div>`;});
+h+='</div>';
+[['musday','床·日',44],['musnight','床·夜',82],['amb','环境声',120]].forEach(([k,lbl,top])=>{
+  h+=`<div class="lane" style="top:${top}px;height:34px"><span class="lbl">${lbl}</span>${envSVG(k,top)}</div>`;
+});
+h+='<div class="lane" style="top:160px;height:24px"><span class="lbl">刻度</span>';
+for(let s=0;s<=T;s+=30){h+=`<span style="position:absolute;left:${s*PX}px;top:4px;font-size:10px;color:var(--dim)">${s}s</span>`;}
+h+='</div>';
+tl.innerHTML=h;
+function envSVG(k,top){
+  const pts=DATA.lanes[k];const W=T*PX,H=34;
+  let d=pts.map((p,i)=>`${i?'L':'M'}${(p.t*PX).toFixed(1)},${(H-4-p.v*(H-10)).toFixed(1)}`).join(' ');
+  let bands='';DATA.blocks.forEach(b=>{bands+=`<rect x="${(DATA.meta.open+b.start)*PX}" y="0" width="${b.dur*PX}" height="${H}" fill="${b.role==='voice'?'#ffd27a22':'#39c6b522'}"/>`;});
+  return `<svg class="env" style="position:absolute;left:0;top:0;height:${H}px" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${bands}<path d="${d}" fill="none" stroke="${k==='amb'?'#93a9c4':(k==='musday'?'#ffd27a':'#7ab8ff')}" stroke-width="1.6"/></svg>`;
+}
+tl.querySelectorAll('.blk').forEach(el=>el.onclick=()=>select(el.dataset.id));
+function select(id){
+  tl.querySelectorAll('.blk').forEach(x=>x.classList.toggle('sel',x.dataset.id===id));
+  const b=DATA.blocks.find(x=>x.id===id);
+  const asr=DATA.asr.find(a=>a.id===id);
+  let sents='';
+  if(asr){sents=asr.sentences.map(s=>{const inw=s.start>=b.in&&s.end<=b.out;
+    return `<div class="sent ${inw?'inwin':''}"><span class="dim">${s.start}–${s.end}s</span> ${esc(s.text)} ${inw?'<span class="gold">✓窗口内</span>':'<span class="red">窗户外</span>'}</div>`;}).join('')||'<div class="note">该区间 ASR 未识别到语音（归音乐段）</div>';}
+  $('#detail').innerHTML=`<div class="card"><h3>${b.id} · ${esc(b.label)} <span class="pill ${b.role}">${b.role==='voice'?'口播':'音乐'}</span></h3>
+   <img class="thumb" src="${b.thumb}"/>
+   <div class="row" style="margin-top:10px"><div class="col"><div class="note">执行预览（${b.stab?'已稳定':'LRV 代理'}${b.speed!==1?'，原速播放，成片 '+b.speed+'×':''}）</div><video controls preload="metadata" src="${b.prev}"></video></div>
+   <div class="col"><div class="note">源窗口原声（源时钟 ${b.in}–${b.out}s）</div><audio controls preload="metadata" src="${b.aud}"></audio></div></div>
+   <div class="kv" style="margin-top:10px">
+     <div>源文件</div><div>${b.file}</div><div>源窗口</div><div>${b.in} – ${b.out} s</div>
+     <div>成片位置</div><div>${(DATA.meta.open+b.start).toFixed(2)} – ${(DATA.meta.open+b.end).toFixed(2)} s（${b.dur}s）</div>
+     <div>速度 / 稳定</div><div>${b.speed}× / ${b.stab?'vidstab zoom6':'—'}</div>
+     <div>章节</div><div>${b.ch}</div><div>选段依据</div><div>${esc(b.label)}</div>
+   </div>
+   ${b.risks.length?`<div class="flag red">自动切口风险：<br>${b.risks.map(esc).join('<br>')}</div>`:''}
+   <h3 style="margin-top:12px">ASR 句界对照</h3>${sents}
+   <div style="margin-top:10px"><select id="fsev"><option>建议</option><option>必改</option><option>疑问</option></select>
+   <textarea id="fnote" rows="2" placeholder="对该镜头的意见（切口/节奏/画面/声音…）"></textarea>
+   <button class="act" style="margin-top:6px" onclick="addFlag('${b.id}')">标记问题</button></div>
+  </div>`;
+}
+window.addFlag=id=>{const note=$('#fnote').value.trim();if(!note)return alert('先写意见');
+  store.flags.push({scope:'clip',id,sev:$('#fsev').value,note,ts:Date.now()});save();renderFlags();$('#fnote').value='';};
+function renderFlags(){
+  $('#flags').innerHTML=store.flags.map((f,i)=>`<div class="flag"><b class="red">[${f.sev}]</b> ${f.scope==='clip'?f.id:'ASR '+f.id}：${esc(f.note)} <button class="ghost" onclick="delFlag(${i})">删除</button></div>`).join('')||'<div class="note">暂无标记</div>';
+}
+window.delFlag=i=>{store.flags.splice(i,1);save();renderFlags();};
+renderFlags();select(DATA.blocks[0].id);
+// ASR tab
+$('#asrcards').innerHTML=DATA.asr.map(a=>{
+  const j=store.asr[a.id]||{};
+  return `<div class="card"><h3>${a.id} · 源#${a.idx} · 输入区间 ${a.region[0]}–${a.region[1]}s ${a.window?`· 成片窗口 <span class="gold">${a.window[0]}–${a.window[1]}s</span>`:'· <span class="dim">未采用为口播</span>'}</h3>
+  <audio controls preload="metadata" src="${a.audio}"></audio>
+  ${a.sentences.map((s,si)=>`<div class="sent" onclick="this.classList.toggle('open')"><span class="dim">${s.start}–${s.end}s</span> ${esc(s.text)} <span class="dim">(点击展开词级)</span>
+    <div class="words">${(s.words||[]).map(w=>`<span class="w"><b>${esc(w.w)}</b> ${w.s}–${w.e}</span>`).join('')}</div></div>`).join('')||'<div class="note">无识别句</div>'}
+  <div class="row" style="margin-top:8px"><div class="col"><select onchange="judge('${a.id}',this.value)">
+    <option value="">— 判定 —</option><option ${j.v==='ok'?'selected':''}>ok</option><option ${j.v==='text'?'selected':''}>text</option><option ${j.v==='bound'?'selected':''}>bound</option><option ${j.v==='miss'?'selected':''}>miss</option></select>
+    <div class="note">ok=听对且句界对 / text=文本听错 / bound=句界切错 / miss=漏句或多句</div></div>
+    <div class="col"><input type="text" placeholder="备注（如：第2句应为…」）" value="${esc(j.note||'')}" onchange="judgeNote('${a.id}',this.value)"/></div></div>
+  </div>`;}).join('');
+window.judge=(id,v)=>{store.asr[id]=Object.assign(store.asr[id]||{},{v});save();};
+window.judgeNote=(id,n)=>{store.asr[id]=Object.assign(store.asr[id]||{},{note:n});save();};
+// music tab
+$('#credits').innerHTML=`<div class="kv"><div>白天床</div><div>${DATA.music.day}</div><div>夜晚床</div><div>${DATA.music.night}</div><div>夜章区间</div><div>${DATA.music.night_span[0]} – ${DATA.music.night_span[1]} s（交叉淡入淡出 ±0.3s 包络斜坡）</div><div>许可</div><div>CC BY 4.0 · 片尾已署名</div></div>`;
+$('#envs').innerHTML=['musday','musnight','amb'].map(k=>`<div class="note">${k}</div><svg class="env" viewBox="0 0 ${T*PX} 70" preserveAspectRatio="none" style="height:70px">${DATA.blocks.map(b=>`<rect x="${(DATA.meta.open+b.start)*PX}" y="0" width="${b.dur*PX}" height="70" fill="${b.role==='voice'?'#ffd27a22':'#39c6b522'}"/>`).join('')}<path d="${DATA.lanes[k].map((p,i)=>`${i?'L':'M'}${(p.t*PX).toFixed(1)},${(66-p.v*58).toFixed(1)}`).join(' ')}" fill="none" stroke="${k==='amb'?'#93a9c4':(k==='musday'?'#ffd27a':'#7ab8ff')}" stroke-width="1.6"/></svg>`).join('');
+let sw=`<table><tr><th>时间(s)</th><th>事件</th><th>说明</th></tr>`;
+sw+=`<tr><td>0–${DATA.meta.open}</td><td>片头</td><td>日床 0.30 垫底 + 机场环境声</td></tr>`;
+sw+=`<tr><td>${DATA.music.night_span[0]}</td><td>日床→夜床</td><td>进入台北雨夜章，Fluidscape 淡入 / Carefree 淡出</td></tr>`;
+sw+=`<tr><td>${DATA.music.night_span[1]}</td><td>夜床→日床</td><td>进入日月潭章，换回 Carefree</td></tr>`;
+sw+=`<tr><td>${DATA.meta.open+DATA.meta.body}</td><td>片尾</td><td>日床 0.28 + 船头环境声，末 1.6s 淡出</td></tr></table>`;
+sw+=`<table style="margin-top:10px"><tr><th>镜头</th><th>角色</th><th>音乐增益</th><th>环境增益</th><th>起–止(s)</th></tr>`+
+ DATA.blocks.map(b=>`<tr><td>${b.id}</td><td><span class="pill ${b.role}">${b.role}</span></td><td>${b.role==='voice'?0.06:(b.ch==='ch2'?0.0:0.5)}</td><td>${b.role==='voice'?1.0:0.25}</td><td>${(DATA.meta.open+b.start).toFixed(1)}–${(DATA.meta.open+b.end).toFixed(1)}</td></tr>`).join('')+'</table>';
+$('#switches').innerHTML=sw;
+// audit tab
+$('#checks').innerHTML=`<table><tr><th>状态</th><th>项</th><th>实测</th><th>期望</th></tr>`+DATA.checks.map(c=>`<tr><td class="${c.status==='PASS'?'teal':'red'}">${c.status}</td><td>${c.check}</td><td>${esc(String(c.value))}</td><td class="dim">${esc(String(c.expected))}</td></tr>`).join('')+'</table>';
+$('#decisions').innerHTML=`<table><tr><th>阶段</th><th>决策</th><th>依据/证据</th></tr>
+<tr><td>选段</td><td>51 镜头 / 4 章 / 6 精彩锚点</td><td>主台账 quality+note；LRV 窗口抽帧目检复核 12 处修正</td></tr>
+<tr><td>口播</td><td>9 段完整语句窗口；3 段无语音归音乐；#70 拆两段</td><td>faster-whisper 句界（ASR 页签可听输入音频核对）</td></tr>
+<tr><td>长镜头</td><td>8 段加速 1.4–2×；4 段 vidstab 稳定</td><td>policy_v2.json；单一内容/手持晃动判定</td></tr>
+<tr><td>声音</td><td>双床轮转 + 角色包络（口播 -24dB 音乐 / 音乐段 -6dB 音乐 -12dB 环境）</td><td>HF data-automation（音乐页签包络图）；波形抽查</td></tr>
+<tr><td>包装</td><td>HF 主合成：片头路线动画/章节暗底卡/片尾拍立得+署名</td><td>lint 0 error；对比度用暗底卡解决</td></tr>
+<tr><td>版本</td><td>v1→v2：句界口播/加速/稳定/轮转/动效/解耦</td><td>人审五条意见；commit 692a4b0</td></tr></table>`;
+$('#rationale').innerHTML=`<div class="note">调研对照（视频剪辑Agent工具调研.md / DSH-build 台账）：OpenChatCut、pireel、剪映草稿导出等均为<b>人工剪辑导向</b>，与"只做人审"约束冲突，已排除；OpenMontage 提供 checkpoint 人审协议与 reviewer/quality-gates 范式（AGPL，拆件借鉴其"每个决策留审计证据"的思想）；ffmpeg-skill 的 report.py/_review.py 面向单条交付报告或"按键生成修改指令"，覆盖不了选段→ASR→混音的全链路只读视图；HyperFrames Studio 是预览/编辑 App 而非管线看板。<b>结论：自建只读看板</b>，数据全部来自工程 JSON/ASR/渲染 automation，媒体为代理与源窗口 excerpt，不含任何可写编辑入口；审阅意见经"导出"回流给 Agent。</div>`;
+// export
+$('#export').onclick=()=>{
+  const payload={film:DATA.meta.title,version:DATA.meta.version,exported_at:new Date().toISOString(),flags:store.flags,asr_judgements:store.asr};
+  const md=['# 审阅意见回流 · '+DATA.meta.title+' '+DATA.meta.version,'',
+    '## 镜头标记',...store.flags.map(f=>`- [${f.sev}] ${f.id}: ${f.note}`),'',
+    '## ASR 判定',...Object.entries(store.asr).map(([k,v])=>`- ${k}: ${v.v||'未判'} ${v.note||''}`)].join('\n');
+  dl('review_flags.json',JSON.stringify(payload,null,1),'application/json');
+  dl('review_flags.md',md,'text/markdown');
+};
+function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+</script>
+</body>
+</html>
