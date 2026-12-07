@@ -1,3 +1,4 @@
+// DSH-build modification: default managed environment and scoped credential rotation.
 // @dsh-qwen-mm-plugins — host half.
 //
 // One row in cordis.patch.yml gives a DSH deployment the whole Qwen-MM-Plugins
@@ -38,10 +39,9 @@ const DEFAULT_VL_MODEL = 'qwen3.7-plus';
 const DEFAULT_OMNI_MODEL = 'qwen3.5-omni-plus';
 
 export const Config = schema.object({
-  // Absolute path of a prebuilt venv whose bin/ contains qwen-mm-plugins-*.
-  // When empty (public default), children are launched through `uvx` from the
-  // immutable git tag below.
-  venvPath: schema.string().default(''),
+  // Use an existing venv or provision the missing directory exclusively.
+  // An explicit empty string keeps the API-only uvx mode.
+  venvPath: schema.string().default(join(process.env.DSH_HOME || join(homedir(), '.dsh'), 'mcp-envs', 'qwen-mm-plugins')),
   serverName: schema.string().default('qwen-mm-plugins-api'),
   gitTag: schema.string().default('qwen-mm-plugins-api-v1.0.3'),
   baseUrl: schema.string().default(''),
@@ -64,23 +64,19 @@ export async function apply(ctx, config) {
   const child = new McpChildManager(ctx, config, ctx.credentials, REF);
   const caps = new CapabilityManager(ctx, config, () => child.env());
 
-  try {
-    await child.mount();
-  } catch (error) {
-    ctx.logger.warn('[qwen-mm-plugins] MCP mount failed: %s', error?.message ?? String(error));
-  }
-
-  // Live switch: the credential store fired — rebuild the child with the new key.
   ctx.on('credentials/updated', (ref) => {
-    if (ref === REF) child.scheduleRemount();
+    if (ref !== REF) return;
+    child.scheduleRemount();
+    void caps.rotateCredentials();
   });
+
+  await child.remount();
 
   child.migrateLegacyKey();
   child.ensureVenv();
 
   ctx.effect(() => () => {
-    child.dispose();
-    void caps.disposeAll();
+    return Promise.all([child.dispose(), caps.disposeAll()]);
   });
 
   const skillsRoot = fileURLToPath(new URL('../skills/', import.meta.url));

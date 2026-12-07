@@ -1,18 +1,24 @@
+// DSH-build modification: never replace an existing venv; serialize child generations.
 // The `api` MCP child: env construction from the credentials seam, mount/
 // remount lifecycle, legacy key migration, model configuration, and
 // background self-provisioning of the venv.
-import { existsSync, readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
-import { runProcess } from './util.js';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { mkdir, readFile } from 'node:fs/promises';
+import { dirname, isAbsolute } from 'node:path';
+import { capOf } from './capabilities.js';
+import { executable, hasExtras, isVenv, runProcess, venvTool, which } from './util.js';
 import { mountMcpServer, disposeFiber } from './mcp-server.js';
 
 export class McpChildManager {
-  constructor(ctx, config, credentials, ref) {
+  constructor(ctx, config, credentials, ref, run = runProcess, locate = which) {
     this.ctx = ctx;
     this.config = config;
     this.credentials = credentials;
     this.ref = ref;
+    this.run = run;
+    this.locate = locate;
+    this.closed = false;
+    this.serial = Promise.resolve();
     this.fiber = null;
     this.timer = null;
     this.provisioning = false;
@@ -22,7 +28,7 @@ export class McpChildManager {
   }
 
   get venvBinary() {
-    return join(this.config.venvPath, 'bin', 'qwen-mm-plugins-api');
+    return venvTool(this.config.venvPath, 'qwen-mm-plugins-api');
   }
 
   // ── model configuration (JSON file, sync reads for the projection) ────────
@@ -89,8 +95,13 @@ export class McpChildManager {
     };
   }
 
+  apiReady() {
+    const root = this.config.venvPath;
+    return isVenv(root) && executable(this.venvBinary) && hasExtras(root, capOf('api').probe);
+  }
+
   spawnSpec() {
-    return this.config.venvPath && existsSync(this.venvBinary)
+    return !this.provisioning && this.apiReady()
       ? { command: this.venvBinary, args: [] }
       : this.uvxSpec();
   }
@@ -109,6 +120,8 @@ export class McpChildManager {
 
   async mount() {
     const { command, args } = this.spawnSpec();
+    const env = await this.env();
+    if (this.closed) return;
     this.fiber = mountMcpServer(
       this.ctx,
       {
@@ -116,7 +129,7 @@ export class McpChildManager {
         transport: 'stdio',
         command,
         args,
-        env: await this.env(),
+        env,
         cwd: process.cwd(),
         failOnStartupError: false,
       },
@@ -125,18 +138,17 @@ export class McpChildManager {
     // Populate the settings dropdowns in the background; the models
     // projection republishes when the catalog lands (rev change).
     void this.refreshModelOptions();
-    return this.fiber;
   }
 
-  async remount() {
-    const old = this.fiber;
-    this.fiber = null;
-    await disposeFiber(old);
-    try {
-      await this.mount();
-    } catch (error) {
+  remount() {
+    this.serial = this.serial.then(async () => {
+      await disposeFiber(this.fiber);
+      this.fiber = null;
+      if (!this.closed) await this.mount();
+    }).catch((error) => {
       this.ctx.logger.warn('[qwen-mm-plugins] MCP mount failed: %s', error?.message ?? String(error));
-    }
+    });
+    return this.serial;
   }
 
   // Debounced remount for the credentials/updated event (live key switch).
@@ -155,7 +167,7 @@ export class McpChildManager {
         const text = await readFile(this.config.configFilePath, 'utf8');
         const line = text.split('\n').find((l) => l.trim().startsWith('DASHSCOPE_API_KEY='));
         const key = line?.split('=', 2)[1]?.trim().replace(/^['"]|['"]$/g, '');
-        if (key) {
+        if (key && !this.closed && !(await this.credentials.describe(this.ref)).configured) {
           await this.credentials.set(this.ref, key);
           this.ctx.logger.info('[qwen-mm-plugins] migrated DASHSCOPE_API_KEY into the credential store');
         }
@@ -170,44 +182,51 @@ export class McpChildManager {
 
   // Build the venv in the background when configured but missing, then switch
   // the child over to it.
-  ensureVenv() {
-    if (!this.config.venvPath || existsSync(this.venvBinary) || this.provisioning) return;
+  async ensureVenv() {
+    const root = this.config.venvPath;
+    if (!root || this.closed || this.provisioning) return;
+    if (!isAbsolute(root)) {
+      this.ctx.logger.warn('[qwen-mm-plugins] venvPath must be absolute; using uvx');
+      return;
+    }
+    if (this.apiReady()) return;
+    const uv = this.locate('uv');
+    if (!uv) {
+      this.ctx.logger.warn('[qwen-mm-plugins] uv not found; install uv and reload the plugin to provision the venv');
+      return;
+    }
     this.provisioning = true;
-    void (async () => {
-      const fail = (stage, detail) => {
-        this.ctx.logger.warn('[qwen-mm-plugins] provisioning failed (%s): %s', stage, detail);
-        this.provisioning = false;
-      };
-      this.ctx.logger.info('[qwen-mm-plugins] provisioning venv at %s …', this.config.venvPath);
-      // qwen-mm-plugins needs Python >= 3.10 — pin the interpreter (uv picks a
-      // satisfying one or downloads a managed CPython) and drop a half-built
-      // venv from an earlier run (`uv venv` refuses to reuse it).
-      if (existsSync(this.config.venvPath)) {
-        rmSync(this.config.venvPath, { recursive: true, force: true });
-      }
-      const e1 = await runProcess('uv', ['venv', '--python', '>=3.10', this.config.venvPath]);
-      if (e1.code !== 0) return fail('uv venv', e1.error);
-      const python = join(this.config.venvPath, 'bin', 'python');
-      const e2 = await runProcess('uv', [
-        'pip',
-        'install',
-        '--python',
-        python,
-        `qwen-mm-plugins[api] @ git+https://github.com/QwenLM/Qwen-MM-Plugins.git@${this.config.gitTag}`,
-      ]);
-      if (e2.code !== 0) return fail('uv pip install', e2.error);
-      this.provisioning = false;
-      this.ctx.logger.info('[qwen-mm-plugins] venv ready — switching the MCP child to it');
+    try {
+      await mkdir(dirname(root), { recursive: true, mode: 0o700 });
+      // Claim only a NEW directory. EEXIST includes empty directories,
+      // regular files and dangling symlinks. Never delete or repair any of them.
       try {
-        await this.remount();
-      } catch (error) {
-        this.ctx.logger.warn('[qwen-mm-plugins] remount after provisioning failed: %s', error?.message ?? String(error));
+        await mkdir(root, { mode: 0o700 });
+      } catch (err) {
+        if (err.code !== 'EEXIST') throw err;
+        this.ctx.logger.warn('[qwen-mm-plugins] existing venvPath left untouched: %s; repair it manually or configure a new path', root);
+        return;
       }
-    })();
+      if (this.closed) return;
+      const created = await this.run(uv, ['venv', '--allow-existing', '--python', '>=3.10', root]);
+      if (created.code !== 0) throw new Error(created.error);
+      if (this.closed) return;
+      const spec = this.config.installSource ? `${this.config.installSource}[api]`
+        : `qwen-mm-plugins[api] @ git+https://github.com/QwenLM/Qwen-MM-Plugins.git@${this.config.gitTag}`;
+      const installed = await this.run(uv, ['pip', 'install', '--python', venvTool(root, 'python'), spec]);
+      if (installed.code !== 0 || !this.apiReady()) throw new Error(installed.error || 'missing API executable or extras');
+    } catch (error) {
+      this.ctx.logger.warn('[qwen-mm-plugins] provisioning failed: %s; no files removed', error.message);
+      return;
+    } finally {
+      this.provisioning = false;
+    }
+    if (!this.closed) await this.remount();
   }
 
   dispose() {
+    this.closed = true;
     clearTimeout(this.timer);
-    void this.fiber?.dispose?.();
+    return this.remount();
   }
 }

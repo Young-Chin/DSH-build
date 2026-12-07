@@ -1,3 +1,4 @@
+// DSH-build modification: never retain or redisplay a submitted credential.
 // dsh-qwen-mm-plugins — browser half (prebuilt client bundle).
 //
 // Registers a `settings.section` page ("Qwen 多模态"):
@@ -20,16 +21,6 @@ window.__ModuleLoader__.load({
 
     const REF = 'QMP_DASHSCOPE_API_KEY';
     const GET_KEY_URL = 'https://bailian.console.aliyun.com/#/api-key';
-    // Generic mask shown when the key is configured but its value is not
-    // available on this page load (the credentials remote never discloses
-    // it). Focusing the field clears the mask for entering a new key.
-    const KEY_MASK = '••••••••••••••••';
-    // The credentials remote never returns the value, so remember the last
-    // saved key here (module scope = survives tab switches and section
-    // remounts; cleared on a fresh page load, which is unavoidable without
-    // the host disclosing the secret).
-    let savedKeyCache = '';
-
     // ── styles ───────────────────────────────────────────────────────────────
     const css =
       '.qmp_wrap{display:flex;flex-direction:column;gap:16px;max-width:720px;font-size:13px;line-height:1.55;color:var(--dsw-alias-label-primary);flex:none}' +
@@ -94,7 +85,6 @@ window.__ModuleLoader__.load({
     function useKeyController(api) {
       const [state, setState] = useState({ status: 'loading', error: null });
       const [draft, setDraft] = useState('');
-      const [focused, setFocused] = useState(false);
 
       const load = useCallback(async () => {
         setState((s) => ({ ...s, status: 'loading', error: null }));
@@ -104,13 +94,7 @@ window.__ModuleLoader__.load({
           if (!response || response.ok !== true) throw new Error((response && response.error && response.error.message) || 'describe failed');
           const entry = (response.value || {})[REF];
           if (entry === undefined) throw new Error('credential entry missing');
-          setFocused(false);
-          if (entry.configured === true) {
-            setDraft(savedKeyCache !== '' ? savedKeyCache : KEY_MASK);
-          } else {
-            savedKeyCache = '';
-            setDraft('');
-          }
+          setDraft('');
           setState({
             status: 'ready',
             error: null,
@@ -127,32 +111,21 @@ window.__ModuleLoader__.load({
       }, [load]);
 
       const save = async () => {
-        if (draft === '' || draft === KEY_MASK) return;
+        if (!draft) return;
         setState((s) => ({ ...s, status: 'saving', error: null }));
-        const savedValue = draft;
+        setDraft('');
         try {
-          const response = await api.credentials.set(REF, savedValue);
-          if (!response || response.ok !== true) throw new Error((response && response.error && response.error.message) || 'save failed');
-          await load();
-          savedKeyCache = savedValue;
-          setDraft(savedValue);
-          setState((s) => ({ ...s, status: 'ready', error: null, saved: true }));
+          const response = await api.credentials.set(REF, draft);
+          if (!response || response.ok !== true) throw new Error('save failed');
+          setState((s) => ({ ...s, status: 'ready', error: null, configured: true, saved: true }));
           setTimeout(() => setState((s) => ({ ...s, saved: false })), 2500);
-        } catch (error) {
-          setState((s) => ({ ...s, status: 'error', error: error?.message ?? String(error) }));
+        } catch {
+          // Do not render a remote error that might echo the submitted value.
+          setState((s) => ({ ...s, status: 'ready', error: '凭据库未确认保存，请重新输入后重试。' }));
         }
       };
 
-      const onFocus = () => {
-        if (draft === KEY_MASK) setDraft('');
-        setFocused(true);
-      };
-      const onBlur = () => {
-        setFocused(false);
-        if (draft === '' && state.configured) setDraft(KEY_MASK);
-      };
-
-      return { state, draft, focused, setDraft, load, save, onFocus, onBlur };
+      return { state, draft, setDraft, load, save };
     }
 
     // ── caps + models controller hook ────────────────────────────────────────
@@ -282,7 +255,7 @@ window.__ModuleLoader__.load({
       const badge = cap.skillOnly
         ? h('span', { className: 'qmp_badge qmp_badgeOff' }, '未随插件分发')
         : cap.core
-          ? h('span', { className: 'qmp_badge qmp_badgeOn' }, '核心 · 已启用')
+          ? h('span', { className: 'qmp_badge qmp_badgeOn' }, '核心 · 已选用')
           : cap.installing
             ? h('span', { className: 'qmp_badge qmp_badgeWarn' }, '安装中…')
             : cap.mounted
@@ -323,7 +296,7 @@ window.__ModuleLoader__.load({
 
     // ── key card ─────────────────────────────────────────────────────────────
     function KeyCard({ k }) {
-      const { state, draft, focused, save, load, onFocus, onBlur, setDraft } = k;
+      const { state, draft, save, setDraft } = k;
       const busy = state.status === 'saving';
       return h('div', { className: 'qmp_card' },
         h('div', { className: 'qmp_cardHead' },
@@ -338,13 +311,11 @@ window.__ModuleLoader__.load({
             : h('span', { className: 'qmp_keyStatus' }, h('span', { className: 'qmp_statusDot qmp_statusDotOff' }), '未配置')),
         h('div', { className: 'qmp_keyRow' },
           h('input', {
-            className: 'qmp_input', type: focused ? 'text' : 'password', value: draft,
+            className: 'qmp_input', type: 'password', autoComplete: 'new-password', value: draft, disabled: busy || state.writable === false,
             placeholder: state.configured ? '输入新 key 以更换' : '粘贴 sk- 开头的 key',
-            onFocus,
-            onBlur,
             onChange: (e) => setDraft(e.target.value),
           }),
-          h('button', { className: 'qmp_btn', disabled: busy || state.writable === false, onClick: () => void save() }, busy ? '保存中…' : '保存')),
+          h('button', { className: 'qmp_btn', disabled: busy || !draft || state.writable === false, onClick: () => void save() }, busy ? '保存中…' : '保存')),
         state.error ? h('div', { className: 'qmp_err' }, '保存失败：' + state.error) : null,
         h('div', null,
           state.saved ? h('span', { className: 'qmp_saved' }, '✓ 已保存，立即生效 · ') : null,
@@ -358,7 +329,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'qmp_cardHead' },
           h('div', null,
             h('div', { className: 'qmp_cardTitle' }, '能力'),
-            h('div', { className: 'qmp_cardDesc' }, '各能力独立安装：安装向共享 venv 补充依赖并挂载 MCP 工具；停用移除工具（依赖保留，可随时重新启用）。能力级依赖卸载不被上游支持（单一发行包、依赖共享），故不提供卸载。'))),
+            h('div', { className: 'qmp_cardDesc' }, '「已选用」不代表在线；可选能力首次连接成功后显示「已启用」，不代表当前连接健康。各能力独立安装：安装向共享 venv 补充依赖并挂载 MCP 工具；停用移除工具（依赖保留，可随时重新启用）。能力级依赖卸载不被上游支持（单一发行包、依赖共享），故不提供卸载。'))),
         actionNote ? h('div', { className: 'qmp_note' }, actionNote) : null,
         capsNote ? h('div', { className: 'qmp_hint' }, capsNote) : null,
         h('div', { className: 'qmp_caps' },

@@ -1,49 +1,11 @@
-import { strict as assert } from 'node:assert';
-import { selectPnpmRunner, upsertPluginPatch } from '../lib/install-profile.js';
+// Modified by DSH-build: verify migration detection does not rewrite YAML.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { hasLegacyInsert } from '../lib/install-profile.js';
 
-assert.deepEqual(selectPnpmRunner((name) => name === 'pnpm'), {
-  command: 'pnpm',
-  prefixArgs: [],
+test('recognizes the old installer insert with custom options', () => {
+  assert.equal(hasLegacyInsert("# user file\n- insert:\n    - id: custom\n      name: 'dsh-qwen-mm-plugins' # ours\n      config: {baseUrl: custom}\n"), true);
 });
-assert.deepEqual(selectPnpmRunner((name) => name === 'corepack'), {
-  command: 'corepack',
-  prefixArgs: ['pnpm'],
+test('allows unrelated inserts and the bundle row’s ordinary override', () => {
+  assert.equal(hasLegacyInsert('- insert:\n    - id: other\n      name: other\n- id: qwen-mm-plugins\n  disabled: true\n'), false);
 });
-assert.equal(selectPnpmRunner(() => false), undefined);
-
-const options = {
-  pluginName: 'dsh-qwen-mm-plugins',
-  entryId: 'qwen-mm-plugins',
-  venvPath: "/Users/test user/.dsh/mcp-envs/qwen's plugins",
-};
-
-const template = [
-  '# Your patch layer for this dsh profile, applied after every bundle layer:',
-  '# a top-level YAML array of loader patch entries.',
-  '[]',
-  '',
-].join('\n');
-const fromTemplate = upsertPluginPatch(template, options);
-assert.ok(fromTemplate.startsWith('# Your patch layer'));
-assert.ok(!fromTemplate.split('\n').includes('[]'));
-assert.equal((fromTemplate.match(/- insert:/g) ?? []).length, 1);
-assert.ok(fromTemplate.includes("venvPath: '/Users/test user/.dsh/mcp-envs/qwen''s plugins'"));
-
-const malformed = `${template}${fromTemplate.slice(fromTemplate.indexOf('- insert:'))}`;
-const repaired = upsertPluginPatch(malformed, options);
-assert.ok(!repaired.split('\n').includes('[]'));
-assert.equal((repaired.match(/name: 'dsh-qwen-mm-plugins'/g) ?? []).length, 1);
-assert.equal(upsertPluginPatch(repaired, options), repaired, 'second update is byte-for-byte idempotent');
-
-const existing = [
-  '- insert:',
-  '    - id: another-plugin',
-  "      name: 'another-plugin'",
-  '',
-].join('\n');
-const appended = upsertPluginPatch(existing, { ...options, installSource: "file:/tmp/Qwen's source" });
-assert.ok(appended.includes("name: 'another-plugin'"));
-assert.ok(appended.includes("installSource: 'file:/tmp/Qwen''s source'"));
-assert.equal((appended.match(/- insert:/g) ?? []).length, 2);
-
-console.log('installer patch normalization OK');

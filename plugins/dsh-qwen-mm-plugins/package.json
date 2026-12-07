@@ -1,49 +1,30 @@
 {
   "name": "dsh-qwen-mm-plugins",
-  "version": "0.1.0",
-  "description": "Qwen-MM-Plugins integration for DeepSeek Harness: 12 MCP multimodal tools (vision/OCR/grounding/ASR/AV), a Web settings page (paste a Qwen API Key), bundled skills, and a one-command installer.",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Qwen multimodal cloud tools, settings, and bundled skill for DeepSeek Harness",
+  "x-modified-by": "DSH-build: adapted the upstream package for DSH 0.2.2 and standard bundle installation.",
   "type": "module",
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
-  "bin": {
-    "dsh-qwen-mm": "install.js"
-  },
+  "bin": { "dsh-qwen-mm": "install.js" },
   "exports": {
-    ".": {
-      "types": "./lib/index.d.ts",
-      "default": "./lib/index.js"
-    },
-    "./client": {
-      "types": "./lib/client.d.ts",
-      "default": "./lib/client.js"
-    },
-    "./package.json": "./package.json"
+    ".": { "types": "./lib/index.d.ts", "default": "./lib/index.js" },
+    "./client": { "types": "./lib/client.d.ts", "default": "./lib/client.js" },
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
   },
+  "engines": { "node": ">=20", "dsh": "^0.2.2-rc.5" },
   "dsh": {
-    "client": {
-      "inject": [],
-      "platform": "web"
-    }
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": { "inject": [], "platform": "web" }
   },
-  "files": [
-    "lib/",
-    "skills/",
-    "install.js",
-    "README.md",
-    "LICENSE"
-  ],
-  "dependencies": {
-    "zod": "^4.4.3"
-  },
+  "files": ["lib/", "skills/", "locale/", "docs/settings-page.png", "cordis.patch.yml", "icon.svg", "install.js", "README.md", "README.zh.md", "LICENSE"],
+  "scripts": { "test": "node --test test/*.test.mjs" },
+  "dependencies": { "zod": "^4.4.3" },
   "license": "Apache-2.0",
-  "keywords": [
-    "deepseek-harness",
-    "qwen",
-    "mcp",
-    "vision",
-    "asr",
-    "plugin"
-  ],
+  "keywords": ["deepseek-harness", "qwen", "mcp", "vision", "asr", "plugin"],
   "peerDependencies": {
     "@deepseek-ai/cordis": "^4.0.1",
     "@deepseek-ai/schemastery": "*",

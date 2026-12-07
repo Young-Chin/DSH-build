@@ -1,3 +1,4 @@
+// DSH-build modification: project-maintained command and model controls.
 // The /qwen-mm command: status, verify, caps, install, disable, model.
 import { CAPABILITIES, capOf } from './capabilities.js';
 
@@ -42,6 +43,7 @@ export function registerCommand(ctx, config, { caps, child, credentials, ref }) 
         ? 'not-bundled'
         : s.installing
           ? 'installing'
+          : s.core ? 'selected; connection unverified'
           : s.mounted
             ? 'enabled'
             : s.installed

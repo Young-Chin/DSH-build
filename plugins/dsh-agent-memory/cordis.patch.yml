@@ -1,0 +1,4 @@
+- insert:
+    - id: dsh-agent-memory
+      name: dsh-agent-memory
+      config: {}

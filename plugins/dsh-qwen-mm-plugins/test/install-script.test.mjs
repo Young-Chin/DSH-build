@@ -1,87 +1,28 @@
-import { strict as assert } from 'node:assert';
+// Modified by DSH-build: isolate the DSH CLI and verify no profile patch mutation.
+import test from 'node:test';
+import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-if (process.platform === 'win32') {
-  console.log('installer subprocess regression skipped on Windows');
-  process.exit(0);
-}
-
-const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
-const root = await mkdtemp(join(tmpdir(), 'dsh-qwen-installer-'));
-const dshHome = join(root, 'dsh home');
-const profileDir = join(dshHome, 'profiles', 'web');
-const fakeBin = join(root, 'bin');
-const pnpmLog = join(root, 'pnpm.log');
-
-try {
-  await mkdir(profileDir, { recursive: true });
-  await mkdir(fakeBin);
-  await writeFile(
-    join(profileDir, 'package.json'),
-    JSON.stringify({
-      name: 'dsh-profile-web',
-      private: true,
-      dependencies: {},
-      dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'] } },
-    }),
-  );
-  await writeFile(
-    join(profileDir, 'cordis.patch.yml'),
-    '# profile patch\n# entries follow\n[]\n',
-  );
-  await writeFile(join(profileDir, 'package-lock.json'), '{}\n');
-
-  const uv = join(fakeBin, 'uv');
-  const corepack = join(fakeBin, 'corepack');
-  await writeFile(uv, `#!${process.execPath}\n`);
-  await writeFile(
-    corepack,
-    `#!${process.execPath}\n` +
-      `const fs = require('node:fs');\n` +
-      `fs.appendFileSync(process.env.FAKE_PNPM_LOG, JSON.stringify(process.argv.slice(2)) + '\\n');\n`,
-  );
-  await chmod(uv, 0o755);
-  await chmod(corepack, 0o755);
-
-  const env = {
-    ...process.env,
-    DSH_HOME: dshHome,
-    FAKE_PNPM_LOG: pnpmLog,
-    PATH: `${fakeBin}:/usr/bin:/bin`,
-  };
-  const run = () =>
-    spawnSync(process.execPath, [join(repoRoot, 'install.js'), '--skip-venv'], {
-      cwd: repoRoot,
-      env,
-      encoding: 'utf8',
-    });
-
-  const first = run();
-  assert.equal(first.status, 0, first.stderr || first.stdout);
-  const firstPatch = await readFile(join(profileDir, 'cordis.patch.yml'), 'utf8');
-  assert.ok(!firstPatch.split('\n').includes('[]'));
-  assert.equal((firstPatch.match(/name: 'dsh-qwen-mm-plugins'/g) ?? []).length, 1);
-  await assert.rejects(readFile(join(profileDir, 'package-lock.json')));
-
-  const second = run();
-  assert.equal(second.status, 0, second.stderr || second.stdout);
-  assert.equal(await readFile(join(profileDir, 'cordis.patch.yml'), 'utf8'), firstPatch);
-
-  const calls = (await readFile(pnpmLog, 'utf8'))
-    .trim()
-    .split('\n')
-    .map((line) => JSON.parse(line));
-  assert.equal(calls.length, 2, 'pnpm reconciliation runs on every installer invocation');
-  for (const args of calls) {
-    assert.deepEqual(args.slice(0, 2), ['pnpm', 'add']);
-    assert.equal(args[2], `file:${repoRoot}`);
-  }
-
-  console.log('installer subprocess repair and idempotency OK');
-} finally {
-  await rm(root, { recursive: true, force: true });
-}
+const root = dirname(dirname(fileURLToPath(import.meta.url)));
+test('installer delegates to DSH, refuses legacy rows, never bootstraps uv or rewrites profile files', { skip: process.platform === 'win32' }, async t => {
+  const home = await mkdtemp(join(tmpdir(), 'qwen-bundle-install-'));
+  const { rm } = await import('node:fs/promises');
+  t.after(() => rm(home, {recursive: true, force: true}));
+  const dir = join(home, 'profiles', 'test'); await mkdir(dir, {recursive: true});
+  const patch = join(dir, 'cordis.patch.yml'), manifest = join(dir, 'package.json');
+  const cli = join(home, 'stub-dsh'), log = join(home, 'args');
+  await writeFile(cli, `#!${process.execPath}\nrequire('node:fs').writeFileSync(process.env.ARGS,JSON.stringify(process.argv.slice(2)))`, { mode: 0o700 });
+  const run = (...args) => spawnSync(process.execPath, [join(root,'install.js'),'--profile','test', ...args], {env: {...process.env, DSH_HOME: home, DSH_CLI: cli, ARGS: log}, encoding: 'utf8'});
+  await writeFile(manifest, '{}');
+  assert.equal(run('--dry-run').status, 0); await assert.rejects(readFile(log), {code:'ENOENT'});
+  assert.equal(run('--offline').status, 0);
+  assert.deepEqual(JSON.parse(await readFile(log)), ['plugin','--profile','test','add','--offline',`file:${root}`]);
+  await assert.rejects(readFile(patch), {code:'ENOENT'});
+  const legacy = "- insert:\n    - id: qwen-mm-plugins\n      name: dsh-qwen-mm-plugins\n";
+  await writeFile(patch, legacy); assert.notEqual(run().status, 0);
+  assert.equal(await readFile(patch,'utf8'), legacy); assert.equal(await readFile(manifest,'utf8'), '{}');
+});

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "工作区记忆",
+    "description": "使用 agents-md-style 技能维护 Markdown 记忆；运行 /memory check，只读检查当前工作区路径上的记忆索引。"
+  }
+}

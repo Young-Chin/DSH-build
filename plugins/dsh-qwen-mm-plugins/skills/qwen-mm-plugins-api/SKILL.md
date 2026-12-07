@@ -3,6 +3,8 @@ name: qwen-mm-plugins-api
 description: "Cloud MCP tools for understanding media, by model family. VL model: vision_chat (caption/VQA), ocr, grounding (detect/locate objects). Omni model (reads frames + audio together): timestamped captioning, ASR (plain / controllable / multi-speaker diarized), temporal grounding, event counting, music captioning. Plus transcribe_audio (ASR) and segmentation (SAM3). Use when a question about an image/video/audio needs an external model, not just local reading."
 ---
 
+<!-- DSH-build modification: safe local and remote SAM3 deployment guidance. -->
+
 # Qwen-MM-Plugins API
 
 You have `qwen-mm-plugins-api` MCP tools available. They call external models/services to understand media, grouped by model family:
@@ -45,7 +47,7 @@ Prefer these over manual ffmpeg/ffprobe scripting. Check the `qwen-mm-plugins-ap
 
 **ASR** (`transcribe_audio`): accepts audio or video, auto-chunks long files. Formats: `srt` (default), `text`, `json`. Needs `DASHSCOPE_API_KEY` (and `ffmpeg` to pull the audio track from a video).
 
-**Segmentation**: needs a SAM3 server (`SAM3_SERVER_URL`). To stand one up, run `references/launch_sam3_server.py` (multi-GPU HTTP server; see its header for prerequisites).
+**Segmentation**: needs a SAM3 server (`SAM3_SERVER_URL`). To stand one up, run `references/launch_sam3_server.py` (see its header for prerequisites). It binds to `127.0.0.1:8787` by default and has no authentication. For a remote GPU host, keep the loopback bind and use SSH port forwarding. If you explicitly change `--host`, restrict access with a firewall and an authenticated TLS proxy with body-size, rate and concurrency limits. Do not expose the port directly; remote segmentation transmits the image and prompt.
 
 **Omni tools**: every tool takes a local audio/video `file_path` (or an http/OSS URL) and supports `dry_run=true`. The AV tools (`caption`/`grounding`/`counting`) accept `fps` and `max_pixels` to trade temporal/spatial detail against token cost — raise `fps` only for fast/frequent events; keep `max_pixels` at the default (≈448²) unless fine detail matters. The ASR family sends only the (extracted) audio track, so it is cheaper on video input. Timestamps are seconds from the start. Pass `language` (e.g. `zh`, `en`) as a hint when known. Model precedence is explicit `model` → `QWEN_MM_API_OMNI_MODEL` → `qwen3.5-omni-plus`.
 

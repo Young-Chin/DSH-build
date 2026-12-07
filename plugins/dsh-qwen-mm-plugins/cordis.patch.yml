@@ -1,0 +1,4 @@
+- insert:
+    - id: qwen-mm-plugins
+      name: dsh-qwen-mm-plugins
+      config: {}

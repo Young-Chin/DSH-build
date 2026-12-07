@@ -1,3 +1,4 @@
+// DSH-build modification: exercise the current settings registration contract.
 // Client bundle smoke test: executes lib/client.js in a VM with a stubbed
 // window.__ModuleLoader__ and a stubbed react, then runs exports.apply
 // against a stub client ctx to assert the settings.section registration.

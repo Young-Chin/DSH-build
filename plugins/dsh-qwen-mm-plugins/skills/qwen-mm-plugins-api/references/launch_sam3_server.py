@@ -1,5 +1,7 @@
 """Reference launcher for the SAM3 segmentation server behind the `segmentation` tool.
 
+DSH-build modification: local-only defaults and bounded request/result lifecycle.
+
 The `segmentation` MCP tool is a thin client: it POSTs an image + text prompt to
 `{SAM3_SERVER_URL}/segment` and renders the returned masks. This script IS that
 server — a multi-GPU SAM3 HTTP endpoint. Stand it up, point `SAM3_SERVER_URL` at
@@ -20,8 +22,12 @@ Launch (one worker per GPU, round-robin across workers):
   sam3 repo root and paths resolve with no flags).
 
 Wire it to the tool (on the machine running the MCP server / agent):
-    export SAM3_SERVER_URL=http://<server-host>:8787   # no trailing /segment
-    curl http://<server-host>:8787/health              # sanity check
+    export SAM3_SERVER_URL=http://127.0.0.1:8787   # no trailing /segment
+    curl http://127.0.0.1:8787/health              # sanity check
+
+No authentication is provided. For remote clients prefer an SSH tunnel to loopback.
+If overriding --host, put the service behind authenticated TLS and restrict ingress,
+request-body size, rate and concurrency at the proxy. Never expose a bare public port.
 
 Serves:
     POST /segment        {"image_b64","prompt","score_threshold"?,"return_img"?}
@@ -35,6 +41,7 @@ import base64
 import io
 import logging
 import os
+import queue
 import uuid
 from typing import Dict, List, Optional
 
@@ -89,6 +96,12 @@ def _resolve_paths(sam3_root: str, checkpoint: Optional[str], bpe: Optional[str]
 # --------------- GPU Worker Process ---------------
 
 
+def _publish_if_pending(responses, lock, req_id, result):
+    with lock:
+        if req_id in responses:
+            responses[req_id] = result
+
+
 def gpu_worker(gpu_id: int, request_queue: mp.Queue, response_dict, lock, checkpoint_path: str, bpe_path: str):
     """Worker process: loads model on one GPU, processes requests forever."""
     os.environ["CUDA_VISIBLE_DEVICES"] = str(gpu_id)
@@ -112,6 +125,7 @@ def gpu_worker(gpu_id: int, request_queue: mp.Queue, response_dict, lock, checkp
     wlog.info("Model loaded.")
 
     while True:
+        req_id = None
         try:
             item = request_queue.get()
             if item is None:
@@ -119,6 +133,10 @@ def gpu_worker(gpu_id: int, request_queue: mp.Queue, response_dict, lock, checkp
                 break
 
             req_id, image_bytes, prompt, score_threshold, return_img = item
+
+            with lock:
+                if req_id not in response_dict:  # timed out before dequeue
+                    continue
 
             pil_image = Image.open(io.BytesIO(image_bytes)).convert("RGB")
             with torch.inference_mode(), torch.autocast("cuda", dtype=torch.bfloat16):
@@ -151,12 +169,10 @@ def gpu_worker(gpu_id: int, request_queue: mp.Queue, response_dict, lock, checkp
             if return_img and results:
                 data["image_b64"] = _draw_masks(pil_image, results)
 
-            with lock:
-                response_dict[req_id] = {"ok": True, "data": data}
+            _publish_if_pending(response_dict, lock, req_id, {"ok": True, "data": data})
         except Exception as e:
             wlog.exception(f"Error processing request {req_id}")
-            with lock:
-                response_dict[req_id] = {"ok": False, "error": str(e)}
+            _publish_if_pending(response_dict, lock, req_id, {"ok": False, "error": str(e)})
 
 
 def _draw_masks(image: Image.Image, results: list, alpha: float = 0.45) -> str:
@@ -245,20 +261,21 @@ def pick_worker() -> int:
     return idx
 
 
-def _validate_image(image_bytes: bytes) -> Image.Image:
-    """Decode and validate image, return PIL Image or raise HTTPException."""
+def _decode_image(encoded: str) -> bytes:
+    """Bound individual payloads before base64 decoding and image expansion."""
+    if not isinstance(encoded, str) or len(encoded) > 32 * 1024 * 1024:
+        raise HTTPException(400, "Expected a base64 image of at most 32 MiB encoded")
     try:
-        img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+        raw = base64.b64decode(encoded, validate=True)
+        with Image.open(io.BytesIO(raw)) as img:
+            if max(img.size) > MAX_IMAGE_LONG_SIDE:
+                raise HTTPException(400, f"Image long side exceeds {MAX_IMAGE_LONG_SIDE}")
+            img.verify()
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(400, f"Failed to decode image: {e}")
-    w, h = img.size
-    if max(w, h) > MAX_IMAGE_LONG_SIDE:
-        raise HTTPException(
-            400,
-            f"Image too large: {w}x{h}, max long side is {MAX_IMAGE_LONG_SIDE}. "
-            f"SAM3 internally resizes to 1008x1008, sending larger images wastes bandwidth.",
-        )
-    return img
+        raise HTTPException(400, "Invalid image") from e
+    return raw
 
 
 async def submit_request(image_bytes: bytes, prompt: str, score_threshold: float, return_img: bool = False) -> dict:
@@ -266,18 +283,27 @@ async def submit_request(image_bytes: bytes, prompt: str, score_threshold: float
     worker_idx = pick_worker()
 
     async with _request_semaphore:
-        request_queues[worker_idx].put((req_id, image_bytes, prompt, score_threshold, return_img))
-
-        elapsed = 0.0
-        while elapsed < REQUEST_TIMEOUT_S:
-            await asyncio.sleep(0.05)
-            elapsed += 0.05
-            with dict_lock:
-                if req_id in response_dict:
-                    result = response_dict.pop(req_id)
+        with dict_lock:
+            response_dict[req_id] = None  # worker may publish only while registered
+        try:
+            try:
+                request_queues[worker_idx].put_nowait((req_id, image_bytes, prompt, score_threshold, return_img))
+            except queue.Full:
+                raise HTTPException(503, "Worker queue is full")
+            loop = asyncio.get_running_loop()
+            deadline = loop.time() + REQUEST_TIMEOUT_S
+            while loop.time() < deadline:
+                await asyncio.sleep(0.05)
+                with dict_lock:
+                    result = response_dict.get(req_id)
+                if result is not None:
                     break
-        else:
-            raise HTTPException(504, f"Request timed out after {REQUEST_TIMEOUT_S}s")
+            else:
+                raise HTTPException(504, f"Request timed out after {REQUEST_TIMEOUT_S}s")
+        finally:
+            # Also runs on cancellation; a late worker can no longer publish.
+            with dict_lock:
+                del response_dict[req_id]
 
     if not result["ok"]:
         raise HTTPException(500, result["error"])
@@ -332,8 +358,7 @@ async def segment(request: dict):
     return_img = request.get("return_img", False)
     if not image_b64 or not prompt:
         raise HTTPException(400, "Required: image_b64, prompt")
-    raw = base64.b64decode(image_b64)
-    _validate_image(raw)
+    raw = _decode_image(image_b64)
     return await submit_request(raw, prompt, score_threshold, return_img)
 
 
@@ -341,7 +366,7 @@ async def segment(request: dict):
 async def segment_batch(request: dict):
     """Body: {"items": [{"image_b64": "...", "prompt": "...", "score_threshold": 0.0, "return_img": false}, ...]}"""
     items = request.get("items", [])
-    if not items:
+    if not isinstance(items, list) or not items:
         raise HTTPException(400, "Required: items (list of {image_b64, prompt})")
     if len(items) > MAX_BATCH_SIZE:
         raise HTTPException(
@@ -351,17 +376,17 @@ async def segment_batch(request: dict):
 
     tasks = []
     for item in items:
+        if not isinstance(item, dict):
+            raise HTTPException(400, "Each item must be an object")
         b64 = item.get("image_b64")
         prompt = item.get("prompt")
         threshold = item.get("score_threshold", 0.0)
         ret_img = item.get("return_img", False)
         if not b64 or not prompt:
             raise HTTPException(400, "Each item needs image_b64 and prompt")
-        raw = base64.b64decode(b64)
-        _validate_image(raw)
-        tasks.append(submit_request(raw, prompt, threshold, ret_img))
+        tasks.append((_decode_image(b64), prompt, threshold, ret_img))
 
-    results = await asyncio.gather(*tasks)
+    results = await asyncio.gather(*(submit_request(*args) for args in tasks))
     return {"num_items": len(results), "results": results}
 
 
@@ -369,7 +394,7 @@ if __name__ == "__main__":
     mp.set_start_method("spawn", force=True)
 
     parser = argparse.ArgumentParser(description="SAM3 Multi-GPU Server")
-    parser.add_argument("--host", default="0.0.0.0")
+    parser.add_argument("--host", default="127.0.0.1", help="Bind address; use a protected proxy or SSH tunnel for remote access")
     parser.add_argument("--port", type=int, default=8787)
     parser.add_argument("--gpus", type=str, default=None, help="Comma-separated GPU IDs, e.g. 0,1,2,3")
     parser.add_argument("--num-gpus", type=int, default=None, help="Use first N GPUs (alternative to --gpus)")
@@ -393,6 +418,8 @@ if __name__ == "__main__":
     )
     args = parser.parse_args()
 
+    if args.host not in ("127.0.0.1", "::1", "localhost"):
+        logger.warning("Non-loopback bind: this reference server has NO authentication or TLS; restrict ingress and body size.")
     checkpoint_path, bpe_path = _resolve_paths(args.sam3_root, args.checkpoint, args.bpe)
 
     if args.gpus:
@@ -401,6 +428,9 @@ if __name__ == "__main__":
         gpu_ids = list(range(args.num_gpus))
     else:
         gpu_ids = list(range(torch.cuda.device_count()))
+
+    if not gpu_ids or args.workers_per_gpu < 1:
+        parser.error("At least one GPU and one worker per GPU are required")
 
     logger.info(f"Starting with GPUs: {gpu_ids}, workers_per_gpu: {args.workers_per_gpu}")
     logger.info(f"checkpoint: {checkpoint_path}")

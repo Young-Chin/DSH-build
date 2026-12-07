@@ -1,3 +1,4 @@
+// DSH-build modification: publish capability and model state using the DSH wire contract.
 // Session projection publishing capability status to the Web page. Folds on
 // the built-in command lifecycle events (command/run + command/done), so the
 // page sees post-effect state without any custom durable event types.

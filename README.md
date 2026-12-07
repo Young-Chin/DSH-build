@@ -1,66 +1,39 @@
 # DSH-build
 
-Young-Chin 的 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 扩展 monorepo。
-每个插件是一个**自包含的 npm 包**，放在 `plugins/<包名>/` 下，可独立安装进任意 DSH profile（即插即用）；
-仓库根只放跨插件的文档与脚本，不耦合任何插件的实现。
-
-## 目录约定
-
-```
-DSH-build/
-├── plugins/                  # 一个目录 = 一个可安装的 DSH 插件包
-│   ├── _template/            # 新插件骨架（复制后改名即可开工）
-│   ├── dsh-agent-memory/     # Markdown 记忆规范 + 只读检查命令
-│   └── dsh-qwen-mm-plugins/  # Qwen 多模态：MCP 工具 + 设置页 + 技能
-├── scripts/
-│   └── install-plugin.mjs    # 统一安装入口（委托各插件自带安装器）
-└── docs/
-    └── DEVELOPMENT.md        # 开发循环、DSH API 坑位、调试手册、新插件清单
-```
-
-插件包内部约定（与 DSH 官方 bundle 要求一致）：
-
-- `package.json`：`exports` 提供 `.`（Host 半）与可选 `./client`（浏览器半）；含浏览器组件时用 `dsh.client` 声明平台；
-- `lib/index.js`：Host 入口，导出 `name` / `inject` / `apply(ctx)`；
-- `lib/client.js`（可选）：浏览器 bundle（`window.__ModuleLoader__.load`，无需构建步骤）；
-- `install.js`（可选但推荐）：幂等安装器，负责 profile 依赖 + `cordis.patch.yml` 行；
-- `skills/`、`docs/`、`test/`：随包分发。
-
-## 快速安装
-
-```bash
-# 安装记忆插件（Node 20+，需已有 desktop profile）；安装后在会话中输入 /memory check
-node scripts/install-plugin.mjs dsh-agent-memory --profile desktop
-
-# 安装 Qwen 多模态插件到 desktop profile
-node scripts/install-plugin.mjs dsh-qwen-mm-plugins --profile desktop
-
-# 安装到 web profile（Qwen 插件安装器默认值）
-node scripts/install-plugin.mjs dsh-qwen-mm-plugins
-
-# 复用本地 Qwen-MM-Plugins checkout 作为 venv 安装源
-node scripts/install-plugin.mjs dsh-qwen-mm-plugins --profile desktop \
-  --install-source /path/to/Qwen-MM-Plugins
-```
-
-安装器幂等：重跑不会重复注册，也不会覆盖 `cordis.patch.yml` 里已有的插件配置
-（如 `baseUrl` / `vlModel`）。没有 `install.js` 的插件按
-[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) 的「手动安装两步」接线。
+Young-Chin 的 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 插件仓库。两个插件分别作为自包含的 DSH bundle 分发；本仓库不包含模型、用户笔记或可用的 API 凭据。
 
 ## 插件清单
 
 | 插件 | 用途 | 上游 |
 |---|---|---|
-| [dsh-agent-memory](plugins/dsh-agent-memory/) | 两层 Markdown 记忆：`agents-md-style` 规范摘要与详情；`/memory check` 只读检查索引，不自动写入用户笔记 | 本仓库原创 |
-| [dsh-qwen-mm-plugins](plugins/dsh-qwen-mm-plugins/) | Qwen VL/Omni 多模态 MCP 工具、Web 设置页（Key/模型下拉/能力管理）、技能 | fork 自 [ShuiHan268/dsh-qwen-mm-plugins](https://github.com/ShuiHan268/dsh-qwen-mm-plugins)（`df6a993`），含本仓库的 DSH 0.2.2 适配与设置页修复 |
+| [dsh-agent-memory](plugins/dsh-agent-memory/) | 随包 `agents-md-style` 规范 + `/memory check`，按会话目录只读检查索引，不自动写笔记 | 本仓库原创 |
+| [dsh-qwen-mm-plugins](plugins/dsh-qwen-mm-plugins/README.zh.md) | Qwen 多模态云端工具、设置页与 skill；只处理获准上传的媒体 | 派生自 [ShuiHan268/dsh-qwen-mm-plugins](https://github.com/ShuiHan268/dsh-qwen-mm-plugins/tree/df6a993)，基线 `df6a993` |
 
-**新增插件的 README 约定：** 在同一提交中同步更新根 README 的目录树和插件清单。清单沿用「插件（链接到独立目录）｜用途（核心能力或入口命令）｜上游（原创注明“本仓库原创”，派生注明来源链接和版本或提交）」三列格式。提供安装器时，在“快速安装”补一条可运行的示例；插件自己的 README 写明安装前提、使用方法和验证步骤。后续更名、迁移或变更入口时，同步修正相关说明。
+## 安装与迁移
 
-## 开发
+基准宿主：DSH 0.2.2-rc.5。**新安装**用“插件 → 添加插件”，选择具体的插件包目录，不是本仓库根目录。也可在已有 profile 中使用以下 CLI 包装器（需要 Node 20+ 和官方 `dsh`，或设置 `DSH_CLI`）：
 
-见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)：改 Host 代码后在插件管理里禁用→启用即重载；
-改浏览器代码后硬刷新页面；新增插件从 `plugins/_template/` 复制起步。
+```sh
+node scripts/install-plugin.mjs dsh-agent-memory --profile desktop --dry-run
+node scripts/install-plugin.mjs dsh-agent-memory --profile desktop
+node scripts/install-plugin.mjs dsh-qwen-mm-plugins --profile desktop
+```
 
-## License
+**升级旧的手工安装时不要直接叠加 bundle。** 先停用目标宿主、备份配置，按[记忆插件说明](plugins/dsh-agent-memory/README.md)或 [Qwen 迁移说明](plugins/dsh-qwen-mm-plugins/README.zh.md#migration--旧版迁移)处理旧 insert 和原 plain dependency；保留已有配置、凭据、笔记和 Python 环境。新安装器不代写用户 patch。Qwen 另需准备 `uv`、可访问的依赖源，音视频需 `ffmpeg`。
 
-各插件自带许可证（见插件目录内 `LICENSE`）；仓库根文档与脚本随仓库所有者意愿使用。
+## 目录约定
+
+```text
+plugins/
+  _template/            # 开发骨架，不是上架插件
+  dsh-agent-memory/     # Host + skill
+  dsh-qwen-mm-plugins/  # Host + Web + MCP + skill
+scripts/install-plugin.mjs
+docs/DEVELOPMENT.md
+```
+
+每个 bundle 拥有自己的 `package.json`、`cordis.patch.yml`、资源和测试。新增插件时，在同一提交中更新目录树、清单（插件、用途、上游）及可执行的安装示例。开发与验证见[开发手册](docs/DEVELOPMENT.md)。
+
+## 授权
+
+Qwen 派生包沿用 [Apache-2.0](plugins/dsh-qwen-mm-plugins/LICENSE)。记忆包暂未授予开源再分发许可（`UNLICENSED`）；本次修复不代作者授予新的权利。仓库其他内容不因同仓存放而自动适用 Qwen 的许可证。

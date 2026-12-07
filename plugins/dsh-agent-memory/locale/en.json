@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Workspace memory",
+    "description": "Use the agents-md-style skill for Markdown memory notes. Run /memory check to inspect indexes in the current workspace path without changing them."
+  }
+}

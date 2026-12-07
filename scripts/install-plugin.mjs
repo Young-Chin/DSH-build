@@ -3,9 +3,7 @@
 //
 //   node scripts/install-plugin.mjs <plugin-name> [--profile <name>] [installer args...]
 //
-// Delegates to plugins/<name>/install.js (each plugin owns its profile wiring,
-// venv/bootstrap specifics). Plugins without an installer print the manual
-// two-step recipe from docs/DEVELOPMENT.md instead of guessing.
+// Delegate to the package wrapper. Never edit user profile files here.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -14,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const [name, ...rest] = process.argv.slice(2);
 
-if (!name || name.startsWith('-')) {
+if (!name || !/^[a-z0-9][a-z0-9-]*$/.test(name)) {
   const available = readdirSync(join(ROOT, 'plugins')).filter((d) => !d.startsWith('_'));
   console.error('usage: node scripts/install-plugin.mjs <plugin-name> [--profile <name>] [args...]');
   console.error(`available plugins: ${available.join(', ') || '(none)'}`);
@@ -29,9 +27,7 @@ if (!existsSync(join(dir, 'package.json'))) {
 const installer = join(dir, 'install.js');
 if (!existsSync(installer)) {
   console.error(`plugin "${name}" ships no install.js.`);
-  console.error('Manual install: see docs/DEVELOPMENT.md → "手动安装两步"');
-  console.error(`  1. in the profile dir: pnpm add file:${dir}`);
-  console.error('  2. add a row to the profile cordis.patch.yml (name + config)');
+  console.error(`For a standard bundle, select this directory in Plugins → Add plugin: ${dir}`);
   process.exit(1);
 }
 

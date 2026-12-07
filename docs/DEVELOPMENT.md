@@ -4,47 +4,17 @@
 
 ## 1. 安装原理
 
-DSH profile（`~/.dsh/profiles/<name>/`）通过两处接线认识一个插件：
+标准 bundle 在包内 `package.json` 声明 `dsh.bundle.patch`，由包自己的 `cordis.patch.yml` 提供插件条目。DSH 管理 profile 依赖、bundle 选用状态及用户覆盖。用户自己的 patch 可能含注释、表达式、其他插件和禁用记录，安装器不得读取旧副本再写回。
 
-1. `package.json` 的 `dependencies`：`"<包名>": "file:<插件绝对路径>"`（pnpm 管理，`node_modules` 里是符号链接）；
-2. `cordis.patch.yml`：一行 `- insert:` 列表项，`id` + `name`（包名）+ `config`（插件 Config schema 的取值）。
-
-安装器（`install.js`）幂等地完成这两步；`upsertPluginPatch` 见到同名行就原样保留，
-**不会覆盖你手工调过的 config**（baseUrl、vlModel、venvPath 等）。
-
-### 手动安装两步（没有 install.js 的插件）
-
-```bash
-cd ~/.dsh/profiles/desktop          # 或 web
-pnpm add file:/Users/gechin/src/DSH-build/plugins/<包名>
-```
-
-PATH 里没有 pnpm 时用 DSH 自带的：
-`node ~/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/pnpm/bin/pnpm.mjs -C <profile目录> add file:<插件绝对路径>`。
-若 pnpm 复用旧 link 不重指向：删掉 lock 里该依赖条目与 `node_modules/<包名>` 链接后重跑 add，
-并确认 `node_modules/<包名>` 是指向仓库的**符号链接**（硬链接副本会破坏开发循环）。
-
-```yaml
-# cordis.patch.yml 追加（顶层是列表；若文件还是 `[]` 先删掉该标记）
-- insert:
-    - id: my-plugin
-      name: '@local/my-plugin'
-      config: {}
-```
-
-然后在 DSH 插件管理里启用（或重启 DSH）。
+从 GUI 安装：插件 → 添加插件 → 选择包目录。在已退出的目标 profile 上也可用仓库包装器，它只做预检并委托 `dsh plugin`。之前手写 `insert` 的 profile 先按对应包的迁移说明保留配置，不能重复注册。禁用、卸载、重装及查看是否生效以宿主结果为准。
 
 ## 2. 开发循环（改代码 → 生效）
 
 | 改了什么 | 生效方式 |
 |---|---|
-| Host 半（`lib/index.js` 及其 import 链） | 插件管理里**禁用→启用**该插件。profile recomposition 会触发 HMR 清掉 Node ESM 缓存并重新 import，改動即加载；无需重启 DSH |
-| 浏览器半（`lib/client.js`） | **硬刷新页面**（Cmd+Shift+R）。bundle 在页面加载时由 Host 从磁盘serve；只重开设置面板不会重载 |
-| `cordis.patch.yml` 的 config | 保存后 DSH 自动 recompose；必要时禁用→启用 |
-| Python venv 里的 MCP 服务代码 | 插件自动重启 MCP 子进程（凭据/模型变更时），或禁用→启用 |
-
-注意：`pnpm run dev:web` 的 client HMR _watcher_ 只服务于 DSH 主仓库开发；
-本仓库插件不需要它，上面两条路径足够。
+| Host / Client 代码 | 确认 profile 使用的是改后的包；替换包版本后按插件管理器提示重启，浏览器刷新后验证。仅切换面板不代表加载了新代码。 |
+| 插件配置 | 使用插件管理器或宿主配置编辑器，检查保存与重新激活结果。 |
+| Python 环境 | 验证实际入口和 extras；缺失环境用新路径建立，不删除非空目录来“修复”。 |
 
 ## 3. DSH 0.2.2 API 坑位（本仓库踩过的坑）
 
@@ -71,7 +41,7 @@ PATH 里没有 pnpm 时用 DSH 自带的：
 - 投影缓存：`~/.dsh/storages/session_projcache/sessions/<sessionId>.json`
   （turn/end 等时机 fail-soft 写入；停滞不影响实时 UI，重启时从事件日志重建）。
 - 会话日志：`~/.dsh/sessions/<workspace>/<sessionId>/session.v4.jsonl.zstd`（`zstdcat` 查看）。
-- MCP 子进程：`ps aux | grep qwen-mm-plugins-api`；其 env 含注入的 Key/模型（`ps eww <pid>`）。
+- MCP 子进程：`ps aux | grep qwen-mm-plugins-api`；其 env 含注入的 Key/模型（不要转储或分享进程环境）。
 - 凭据库：`~/.dsh/.credentials.yaml`（0600，勿提交）。
 - 浏览器侧实时状态：`cordis_inspect_query`（client Slots / Service）。
 
@@ -80,9 +50,9 @@ PATH 里没有 pnpm 时用 DSH 自带的：
 1. `cp -R plugins/_template plugins/<包名>`，改 `package.json` 的 name/exports 与 `lib/client.js` 的 factory id；
 2. Host：`lib/index.js` 导出 `name` / `inject` / `apply(ctx)`；按需 `ctx.sessionProjections` / `ctx.commands` / `ctx.skills`；
 3. UI（可选）：`lib/client.js` 注册 slot（设置页用 `settings.section`），样式继承主题 token；
-4. 安装器（推荐）：参考 `dsh-qwen-mm-plugins/install.js` + `lib/install-profile.js`（幂等 upsert）；
-5. `node scripts/install-plugin.mjs <包名> --profile desktop`；
-6. 测试：`node --test test/*.test.mjs`（插件自带测试时；首次需在插件目录 `npm install` 装 peers）；Host 改动禁用→启用验证，UI 改动硬刷新验证；
+4. 添加 bundle patch、manifest 导出、图标和本地化描述；安装器可选，只委托宿主，不改个人 patch；
+5. 用插件管理器选择本包目录；有安装器时也可在已有 profile 使用 `node scripts/install-plugin.mjs <包名> --profile desktop`；
+6. 测试：`node --test test/*.test.mjs`（插件自带测试时；首次需在插件目录 `npm install` 装 peers）；在隔离 profile 验证选用、激活、禁用、卸载／重装；UI 另做实际显示检查；
 7. 提交：插件目录自包含，根 README 的插件清单加一行。
 
 ## 6. 多 profile 与多机
