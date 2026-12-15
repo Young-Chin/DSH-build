@@ -8,7 +8,7 @@
 
 ## 安装
 
-目标宿主 DSH 0.2.2-rc.5；先准备 `uv`（含 `uvx`），音视频另需 `ffmpeg` 和 `ffprobe`。已有手工安装的 profile **先看下方迁移说明**。首次使用会从指定源安装 Python 依赖，不承诺离线。
+目标宿主 DSH 0.3.0-rc.2（声明 `engines.dsh: ^0.3.0-rc.2`）；先准备 `uv`（含 `uvx`），音视频另需 `ffmpeg` 和 `ffprobe`。已有手工安装的 profile **先看下方迁移说明**。首次使用会从指定源安装 Python 依赖，不承诺离线。
 
 - 推荐：打开 **插件 → 添加插件**，选择本仓库内 `plugins/dsh-qwen-mm-plugins` 的绝对目录。不是 npm 上的同名包。检查 bundle 是否选用、Host 条目是否启用。升级已加载的包后按宿主提示重启。
 - 命令行：在本包内运行 `node install.js --profile desktop --dry-run`，核对后去掉 `--dry-run`。目标 profile 必须已存在。若 `dsh` 不在 PATH，将 `DSH_CLI` 设为官方 CLI 的绝对路径。包装器只调用 `dsh plugin … add`，不改写用户 patch、不安装 uv、不删除环境。`--offline` 只约束这一步的包解析，不约束运行时 MCP。

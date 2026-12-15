@@ -1,4 +1,4 @@
-# dsh-agent-memory · 0.2.0
+# dsh-agent-memory · 0.2.1
 
 一个 DSH Host 插件：注册随包的 agents-md-style skill 和人工命令 `/memory check`。不启动后台服务，不注入 prompt，不调用模型，不写用户笔记。普通 Markdown 是正式记忆；禁用/卸载插件不删除它们。
 
@@ -12,7 +12,7 @@
 
 ## 安装、禁用与卸载
 
-这是标准 DSH bundle（已验证 DSH 0.2.2-rc.5）。**全新安装**：在目标 profile 的「插件 → 添加插件」选择本包目录。DSH 读取包内的 `cordis.patch.yml` 并管理选择状态，无需在个人 patch 再插入一行。保持源码目录位置不变。安装后在插件列表确认「工作区记忆」，在会话运行 `/memory check`。若宿主提示需要重启，先重启再验证。
+这是标准 DSH bundle（已验证 DSH 0.3.0-rc.2，兼容范围 `engines.dsh: ^0.3.0-rc.2`）。**全新安装**：在目标 profile 的「插件 → 添加插件」选择本包目录。DSH 读取包内的 `cordis.patch.yml` 并管理选择状态，无需在个人 patch 再插入一行。保持源码目录位置不变。安装后在插件列表确认「工作区记忆」，在会话运行 `/memory check`。若宿主提示需要重启，先重启再验证。
 
 **旧版用户先看下节**：界面安装不执行本包的预检脚本；旧 insert 和新 bundle 不能并用。
 

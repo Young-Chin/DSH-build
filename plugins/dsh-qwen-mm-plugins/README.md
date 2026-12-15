@@ -6,7 +6,7 @@ Use [Qwen-MM-Plugins](https://github.com/QwenLM/Qwen-MM-Plugins) for image under
 
 ## Install
 
-Tested against DSH 0.2.2-rc.5. Install `uv` (with `uvx`) first, plus `ffmpeg`/`ffprobe` for audio and video. Python dependencies may be downloaded at first activation. **If you previously installed a plain plugin row, migrate it first.**
+Tested against DSH 0.3.0-rc.2 (declared `engines.dsh: ^0.3.0-rc.2`). Install `uv` (with `uvx`) first, plus `ffmpeg`/`ffprobe` for audio and video. Python dependencies may be downloaded at first activation. **If you previously installed a plain plugin row, migrate it first.**
 
 - In **Plugins → Add plugin**, select the absolute `plugins/dsh-qwen-mm-plugins` directory in this checkout, not the upstream npm package. Check both bundle selection and entry activation. Follow the host's restart prompt after an upgrade.
 - CLI alternative from this package: `node install.js --profile desktop --dry-run`, then omit `--dry-run` to install. The profile must exist. Set `DSH_CLI` to the official CLI executable if `dsh` is not on PATH. The wrapper delegates to `dsh plugin … add`; it does not edit your patch, bootstrap uv, or remove environments. `--offline` applies to the package operation only.

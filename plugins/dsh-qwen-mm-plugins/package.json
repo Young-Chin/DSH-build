@@ -1,9 +1,9 @@
 {
   "name": "dsh-qwen-mm-plugins",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Qwen multimodal cloud tools, settings, and bundled skill for DeepSeek Harness",
-  "x-modified-by": "DSH-build: adapted the upstream package for DSH 0.2.2 and standard bundle installation.",
+  "x-modified-by": "DSH-build: adapted the upstream package for DSH 0.3.0-rc.2 and standard bundle installation.",
   "type": "module",
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
@@ -15,7 +15,7 @@
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
   },
-  "engines": { "node": ">=20", "dsh": "^0.2.2-rc.5" },
+  "engines": { "node": ">=20", "dsh": "^0.3.0-rc.2" },
   "dsh": {
     "bundle": { "patch": "./cordis.patch.yml" },
     "client": { "inject": [], "platform": "web" }
