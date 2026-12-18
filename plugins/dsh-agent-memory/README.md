@@ -37,6 +37,17 @@ export DSH_CLI='/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cl
 2. 在个人 `cordis.patch.yml` 的 `insert` 列表中仅移除原来 `name: dsh-agent-memory` 的行；保留同组其他行和其他补丁。只有列表完全空了才移除该 `insert`。若原行有自定义配置或 `disabled`，先将需要保留的字段转为针对标准 `id: dsh-agent-memory` 的顶层 override；`config` 是整体替换。不同来源或自定义 id 不自动转换。不要将整份 patch 恢复成空数组。
 3. 用上面的 CLI 先预检再接入同一来源；原 plain dependency 如果已在，DSH 不会猜测应否选中它。按原有意图在插件管理中选择 bundle，保留原行的禁用或其它 override，重启后确认只有一个插件条目。**不确定时保留备份与原状态，不要直接重装或删除依赖。**
 
+## 跨宿主共用一份记忆
+
+记忆是用户持有的普通 Markdown，可以同时给多个 harness 使用。接入新的 harness 或迁移环境前，先查是否已有适用记忆（工作区或全局的 `AGENTS.md` 及其 `notes/`）；有就把新宿主挂接到同一份事实源，不新建平行副本，这样换宿主不会丢掉既有记忆。
+
+- 先核实新宿主的原生全局/项目指令发现路径与导入语法（例如是否可从 `CLAUDE.md` 导入 `AGENTS.md`、全局文件放在哪里）；不要假定同名文件都会被自动发现。
+- 用宿主原生 import，或在宿主加载指令的路径放符号链接。索引挂在哪个目录，就把 `notes/` 一起挂过去，索引里的相对链接才能解析；不要复制正文，别名不是副本。
+- 挂接后核实会话启动时恰好加载一次、未被预算截断、详情链接可读。禁用、截断或不可观测时如实说明。
+- DSH 的用户全局链先读 `$DSH_HOME/AGENTS.md`（默认 `~/.dsh/AGENTS.md`），再读 `~/.agents/AGENTS.md`，之后才叠加项目链（`AGENTS.md`、`CLAUDE.md` 及对应的 `*.local.md`）；加载器会解析末段符号链接并按目标加载，重复内容按组只渲染一次。
+
+挂接只是把现有文件给另一宿主读，不改变本插件的职责：`/memory check` 仍只读检查工作区路径上的索引，不接管跨宿主同步或文件写入。
+
 ## 无 DSH 的保底模式与验证
 
 其他宿主只需加载相同索引、按链接读笔记；若支持同名目录格式，可采用随包 skill。静态 CLI 无宿主依赖：
